@@ -1,10 +1,27 @@
 # ClaimShield
-### Secure Insurance Claims Management System
 
-**A Database Security Engineering Project | 4th Year — Big Data & AI**
+### Secure Insurance Claims Management & Database Security Engineering
 
-ClaimShield is a security-focused insurance claims management system built with **PHP and MySQL**, designed to explore and demonstrate secure database engineering practices.
+ClaimShield is a security-focused insurance claims management project designed to explore database protection, secure access control, and auditing in a real-world application environment.
 
-The project focuses on database access control, role-based authorization, security auditing, automated testing, and backup-and-recovery validation, with an emphasis on **least privilege, defense in depth, and verifiable security controls**.
+Built with PHP and MySQL, the project focuses on implementing role-based access control, protecting sensitive insurance data, monitoring database activity, and evaluating security mechanisms through practical testing and recovery scenarios.
 
-> **Project status:** In development.
+**Status:** In Development
+
+### Planned Technology Stack
+
+`PHP` · `MySQL` · `SQL` · `PDO` · `Bootstrap` · `PHPUnit` · `GitHub Actions`
+
+### Project Goals
+
+- Design and implement a secure relational database for insurance claims management.
+- Enforce role-based access control and least-privilege database permissions.
+- Protect sensitive customer and insurance information.
+- Implement security auditing and suspicious activity monitoring.
+- Evaluate SQL injection vulnerabilities and demonstrate secure query practices.
+- Test database backup, restoration, and recovery procedures.
+- Develop a security monitoring dashboard with automated testing.
+
+---
+
+*Technical documentation, setup instructions, security assessments, and testing results will be added as development progresses.*
