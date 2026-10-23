@@ -1,0 +1,28 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# PHP dependencies
+/vendor/
+
+# Application logs and runtime data
+*.log
+/storage/*
+!/storage/.gitkeep
+
+# User uploads and generated files
+/uploads/
+/public/uploads/
+/var/
+
+# Database backups
+*.sql.gz
+*.dump
+
+# macOS
+.DS_Store
+
+# IDE settings
+.idea/
+.vscode/
