@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      - name: Run PHPUnit tests
+        run: composer test
+
       - name: Run foundation checks
         env:
           APP_NAME: ClaimShield

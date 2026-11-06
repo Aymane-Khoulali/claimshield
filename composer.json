@@ -18,9 +18,13 @@
         }
     },
     "scripts": {
-        "check": "bash scripts/check-foundation.sh"
+        "check": "bash scripts/check-foundation.sh",
+        "test": "phpunit"
     },
     "config": {
         "sort-packages": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13"
     }
 }
