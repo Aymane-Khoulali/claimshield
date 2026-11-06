@@ -1,0 +1,26 @@
+{
+    "name": "aymane-khoulali/claimshield",
+    "description": "Secure Insurance Claims Management System",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "vlucas/phpdotenv": "^5.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "ClaimShield\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ClaimShield\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "check": "bash scripts/check-foundation.sh"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

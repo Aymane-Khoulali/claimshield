@@ -1,0 +1,46 @@
+name: ClaimShield CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+      - 'test/**'
+      - 'design/**'
+      - 'docs/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-foundation:
+    name: PHP Foundation Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo, pdo_mysql
+          coverage: none
+
+      - name: Validate Composer
+        run: composer validate --no-check-publish
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run foundation checks
+        env:
+          APP_NAME: ClaimShield
+          APP_ENV: testing
+          APP_DEBUG: 'false'
+        run: ./scripts/check-foundation.sh
