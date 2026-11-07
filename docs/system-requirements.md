@@ -158,3 +158,46 @@ Initial requirements proposal.
 
 The architecture, database design, and implementation
 details will be reviewed and refined collaboratively.
+
+## 11. Approved Authorization Rules
+
+The following decisions are approved for ClaimShield's initial
+implementation and must be reflected in the application and tests.
+
+### Customer
+- View only their own profile, policies, and claims.
+- Submit claims against their own eligible policies.
+- Track the status of their submitted claims.
+- Upload supporting documents to their own claims when permitted.
+- Cannot edit or withdraw a submitted claim.
+- Cannot access another customer's records.
+
+### Claims Adjuster
+- View only claims currently assigned to them.
+- Review authorized supporting documents for assigned claims.
+- Record assessments and recommend decisions.
+- Cannot approve or reject claims.
+- Cannot access unassigned claims.
+
+### Claims Manager
+- View all claims within the simulated insurance company.
+- Assign and reassign claims to adjusters.
+- Review claim assessments and recommendations.
+- Approve or reject claims according to valid workflow rules.
+- Cannot manage application user accounts or roles.
+
+### Administrator
+- Manage user accounts and application role assignments.
+- Access authorized security monitoring information.
+- Cannot automatically view customer claim details or documents.
+- Cannot approve or reject claims solely through the administrator role.
+
+### Enforcement Requirements
+- Every protected request requires server-side authorization.
+- Resource ownership and active assignment must be verified.
+- Unauthorized actions must be denied without modifying data.
+- Denied access attempts must generate appropriate security events.
+- Application roles are separate from MySQL database privileges.
+- The initial version assigns one active application role per user.
+- Any future support for multiple simultaneous roles requires
+  an explicit authorization policy and additional security tests.

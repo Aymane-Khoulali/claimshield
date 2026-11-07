@@ -146,3 +146,58 @@ Initial architecture proposal.
 
 Implementation decisions and diagrams will be updated
 as database design and application development progress.
+
+## 9. Authorization Enforcement Architecture
+
+ClaimShield uses server-side authorization at two levels.
+
+### Application-Level Authorization
+
+The PHP application must verify:
+
+1. The user has an authenticated session.
+2. The user has the required application permission.
+3. The requested resource belongs to the user or is
+   accessible under their assigned responsibilities.
+4. The requested operation is valid for the resource's
+   current workflow state.
+
+Role permissions alone are insufficient for operations
+that depend on record ownership or adjuster assignment.
+
+### Role Separation
+
+- Customers access only their own insurance records.
+- Adjusters access only currently assigned claims.
+- Managers access all claims and make claim decisions.
+- Administrators manage accounts and authorized security
+  functions without automatic business-data privileges.
+
+### Database-Level Authorization
+
+MySQL users and roles provide a separate security boundary.
+
+The PHP runtime account must use restricted database
+privileges and must not connect as the MySQL root account.
+
+Application role checks do not replace database-level
+least-privilege controls.
+
+### Authorization Failure Handling
+
+Unauthorized operations must:
+
+- Return an appropriate denial response, normally HTTP 403.
+- Avoid revealing sensitive information.
+- Leave protected records unchanged.
+- Produce an appropriate security audit event.
+
+Unauthenticated access to protected resources must be
+handled separately from authenticated permission denial.
+
+### Verification
+
+Ghizlane's security tests will verify positive and negative
+authorization scenarios, including cross-customer access,
+unassigned adjuster access, administrator claim access,
+and unauthorized claim modifications.
