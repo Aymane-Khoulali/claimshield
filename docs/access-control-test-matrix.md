@@ -37,7 +37,7 @@ Legend: **Allow** = authorized within the stated scope; **Deny** = request rejec
 | View authorized security events | Deny | Deny | Deny | Allow |
 | Modify security audit events | Deny | Deny | Deny | Deny |
 
-*Confirmed policy: managers can access all claims in the simulated company, assign or reassign adjusters, review assessments, and approve/reject claims. Administrators cannot access claims or supporting documents through their administrative role and cannot make business decisions. A separately assigned business role would require explicit role assignment and its own authorization checks; merely being an administrator grants no claim permissions. Customers cannot edit or withdraw submitted claims, but may upload supporting documents to their own claims when the workflow permits. Adjusters can work only on currently assigned claims and cannot make final decisions.*
+*Confirmed policy: managers can access all claims in the simulated company regardless of adjuster or team assignment, assign or reassign adjusters, review assessments, and approve/reject claims. Administrators cannot access claims or supporting documents through their administrative role and cannot make business decisions. A separately assigned business role would require explicit role assignment and its own authorization checks; merely being an administrator grants no claim permissions. Customers cannot edit or withdraw submitted claims, but may upload supporting documents to their own claims when the workflow permits. Adjusters can work only on currently assigned claims and cannot make final decisions.*
 
 ## 3. Test data and identities
 
@@ -69,7 +69,7 @@ For **denied** cases, assert all of: no protected data in response, no database 
 | AC-09 | `customer_a` | Upload attachment to `claim_b` | Deny; no file or database attachment stored | FR-03, SR-03 |
 | AC-10 | `adjuster_a` | View assigned `claim_a` | Allow | FR-05 |
 | AC-11 | `adjuster_b` | View unassigned `claim_a` | Deny | FR-05, SR-03 |
-| AC-12 | `adjuster_a` | Record assessment on `claim_a` | Allow if claim is assessable; assessment attributed to adjuster | FR-05 |
+| AC-12 | `adjuster_a` | Record assessment on `claim_a` | Allow if claim is assessable; assessment attributed to adjuster; corrections create a new version without overwriting history | FR-05 |
 | AC-13 | `adjuster_b` | Modify assessment on `claim_a` | Deny; existing assessment unchanged | FR-05, SR-03 |
 | AC-14 | `adjuster_a` | Approve or reject `claim_a` directly | Deny; decision status unchanged | FR-06 |
 | AC-15 | `manager_a` | Assign pending claim to `adjuster_b` | Allow; assignment reflected in subsequent access checks | FR-05, FR-06 |
@@ -102,6 +102,6 @@ Do not capture real personal information, passwords, session cookies, database s
 
 1. Which claim states permit supporting-document uploads, assessments, reassignments, and decisions?
 2. Which audit-event fields and application endpoints will be exposed, and which test fixture seeding strategy will be used?
-3. How are separately assigned business roles represented if a user also has an administrator role? The administrator role alone remains restricted.
+3. The initial implementation permits one active application role per user. Simultaneous roles are deferred to a future extension.
 
 **Next:** Review `docs/security-test-plan.md` and submit both planning documents in a PR. Implement tests after the application and schema are available.

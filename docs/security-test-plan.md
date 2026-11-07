@@ -1,9 +1,9 @@
 # ClaimShield — Security Testing Plan
 
-**Project:** Insurance Claims Management System  
-**Owner:** Ghizlane Chahid — Security Testing & Access Control (Issue #3)  
-**Status:** Planning only; tests are not implemented or executed  
-**Proposed branch:** `test/security-planning`  
+**Project:** Insurance Claims Management System
+**Owner:** Ghizlane Chahid — Security Testing & Access Control (Issue #4)
+**Status:** Planning only; tests are not implemented or executed
+**Proposed branch:** `test/security-planning`
 **References:** `docs/system-requirements.md`, `docs/architecture.md`, `docs/access-control-test-matrix.md`; professor's Database Security project brief
 
 ## 1. Purpose and scope
@@ -124,7 +124,7 @@ For every executed test, log: date/time, tester, commit SHA, environment, test I
 
 ## 9. Open decisions
 
-- Confirm technical handling of users with multiple explicitly assigned application roles, including business roles assigned separately to administrators.
+- The initial implementation permits one active application role per user; simultaneous-role testing is deferred.
 - Confirm the intentionally vulnerable lab-only component and exact authorized inputs.
 - Confirm MySQL schema, accounts, host patterns, roles, audit tables, and fixture/cleanup strategy with Asaad.
 - Confirm whether login rate limiting, CSRF protection, and session expiry rules are in implementation scope.
