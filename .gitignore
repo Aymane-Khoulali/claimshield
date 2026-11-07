@@ -26,3 +26,7 @@
 # IDE settings
 .idea/
 .vscode/
+
+# PHPUnit generated files
+.phpunit.result.cache
+.phpunit.cache/
