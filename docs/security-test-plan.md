@@ -1,9 +1,13 @@
 # ClaimShield — Security Testing Plan
 
 **Project:** Insurance Claims Management System
+
 **Owner:** Ghizlane Chahid — Security Testing & Access Control (Issue #4)
+
 **Status:** Planning only; tests are not implemented or executed
+
 **Proposed branch:** `test/security-planning`
+
 **References:** `docs/system-requirements.md`, `docs/architecture.md`, `docs/access-control-test-matrix.md`; professor's Database Security project brief
 
 ## 1. Purpose and scope
