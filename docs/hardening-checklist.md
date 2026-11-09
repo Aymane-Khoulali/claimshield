@@ -1,6 +1,6 @@
 # ClaimShield — MySQL 8.4 Hardening Checklist
 
-**Issue:** #4 — Option C: Auditing, Backup & Incident Investigation
+**Issue:** #5 — Option C: Auditing, Backup & Incident Investigation
 **Branch:** `docs/audit-recovery-planning`
 **Scope:** MySQL 8.4 server used by ClaimShield (local test environment)
 
@@ -36,7 +36,7 @@ For each control we keep the command output (or a screenshot) for both runs. Sta
 | A4 | No wildcard hosts for app accounts | `SELECT user, host FROM mysql.user WHERE host = '%';` | Empty set | High | | |
 | A5 | One account per purpose (app, backup, admin), no shared `root` | `SELECT user, host, account_locked FROM mysql.user;` | `claimshield_app`, `claimshield_backup`, named admin; no unused accounts | High | | |
 | A6 | Unused or test accounts locked or removed | Same query; review each account | Only needed accounts unlocked | Medium | | |
-| A7 | Lockout after failed logins | `SHOW CREATE USER 'claimshield_app'@'localhost';` | `FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1` (or similar) | High | | |
+| A7 | Database-account lockout policy | `SHOW CREATE USER 'claimshield_app'@'localhost';` | Assess lockout individually for interactive database accounts. Do not automatically apply short lockout thresholds to the shared PHP service account; application-user login protection is enforced separately in PHP. | High | | |
 
 ### B. Authentication & password policy
 
@@ -52,14 +52,14 @@ For each control we keep the command output (or a screenshot) for both runs. Sta
 
 | ID | Control | Check | Expected | Sev. | Before | After |
 |---|---|---|---|---|---|---|
-| C1 | App account limited to its database | `SHOW GRANTS FOR 'claimshield_app'@'localhost';` | Only `SELECT, INSERT, UPDATE, DELETE` on needed tables of `claimshield`, `EXECUTE` on audit procedure | Critical | | |
+| C1 | App account limited to its database | `SHOW GRANTS FOR 'claimshield_app'@'localhost';` | Only explicitly required table-level privileges and approved routine EXECUTE grants; avoid unnecessary DELETE privileges and direct audit-table modification | Critical | | |
 | C2 | No global privileges for app account | Same | No `ON *.*` except `USAGE` | Critical | | |
 | C3 | No `ALL PRIVILEGES` or `GRANT OPTION` outside admin | `SELECT grantee, privilege_type FROM information_schema.user_privileges WHERE privilege_type IN ('SUPER','GRANT OPTION','FILE','PROCESS','SHUTDOWN','CREATE USER');` | Admin accounts only | Critical | | |
 | C4 | `FILE` privilege not granted to app | Same | Not present for app | High | | |
 | C5 | App cannot change schema | `SHOW GRANTS` | No `CREATE`, `DROP`, `ALTER`, `INDEX`, `TRIGGER` | High | | |
-| C6 | Audit log is append-only | `SHOW GRANTS` + test `DELETE FROM audit_log` | App has no direct `UPDATE/DELETE` on `audit_log`; delete attempt blocked by trigger | Critical | | |
-| C7 | Backup account is read-only | `SHOW GRANTS FOR 'claimshield_backup'@'localhost';` | No `INSERT, UPDATE, DELETE, DROP` | High | | |
-| C8 | Database roles match application roles (if used) | `SELECT * FROM mysql.role_edges;` | Matches the RBAC design | Medium | | |
+| C6 | Audit log is append-only | `SHOW GRANTS` + test `DELETE FROM audit_log` | App has no direct UPDATE/DELETE on `audit_logs` or `security_events`; denial and independent tamper evidence must be verified | Critical | | |
+| C7 | Backup account is read-only | `SHOW GRANTS FOR 'claimshield_backup'@'localhost';` | No data-modifying privileges; any additional backup metadata privileges must be explicitly justified | High | | |
+| C8 | Database privileges separate from application RBAC | `SELECT * FROM mysql.role_edges;` | MySQL grants enforce database least privilege independently of Customer, Adjuster, Manager, and Administrator application roles | Medium | | |
 | C9 | No access to `mysql` system schema for app | `SHOW GRANTS` | No privilege on `mysql.*` | High | | |
 
 ### D. Network exposure
@@ -82,7 +82,7 @@ For each control we keep the command output (or a screenshot) for both runs. Sta
 | E2 | Binary log enabled | `SHOW VARIABLES LIKE 'log_bin';` | `ON` | High | | |
 | E3 | Binlog retention defined | `SHOW VARIABLES LIKE 'binlog_expire_logs_seconds';` | Covers at least the backup interval (e.g. 7 days) | Medium | | |
 | E4 | General log off in normal use | `SHOW VARIABLES LIKE 'general_log';` | `OFF` (verbose, may contain sensitive data) | Medium | | |
-| E5 | Application audit logging active | Insert/update a test claim, check `audit_log` | Event recorded | Critical | | |
+| E5 | Application audit logging active | Perform a fictional claim operation, then verify the appropriate `audit_logs` or `security_events` entry | Event recorded | Critical | | |
 | E6 | Audit triggers present | `SHOW TRIGGERS FROM claimshield;` | All planned triggers present | High | | |
 | E7 | Log files protected | `ls -l` on the log directory | Readable only by `mysql` user / admins | Medium | | |
 
@@ -126,6 +126,34 @@ For each control we keep the command output (or a screenshot) for both runs. Sta
 
 ---
 
+### Environment-specific assessment notes
+
+ClaimShield development currently uses MySQL 8.4 through
+Homebrew on macOS. Linux paths and service commands in
+this checklist are illustrative, not universal.
+
+- Discover the actual MySQL data directory with
+  `SHOW VARIABLES LIKE 'datadir';`.
+- Discover executable locations using `command -v mysql`
+  and `brew --prefix mysql@8.4` where applicable.
+- Verify file ownership using the actual service account
+  rather than assuming a Linux `mysql` user.
+- Check listening ports using platform-appropriate commands
+  such as `lsof -nP -iTCP -sTCP:LISTEN` on macOS.
+- Treat unavailable or obsolete server variables as N/A
+  with documented justification, rather than falsely
+  reporting a failed hardening control.
+- Run the baseline assessment before changing server
+  settings and preserve both before/after evidence.
+
+Database connection lockout controls must not be confused
+with PHP application's customer-login throttling.
+
+The two-table audit architecture (`audit_logs` and
+`security_events`) is the V1 implementation baseline.
+The final privileges and logging checks will be validated
+against the actual schema.
+
 ## 3. Before / after summary
 
 To be filled after both assessments.
@@ -144,15 +172,28 @@ To be filled after both assessments.
 
 ## 4. Example remediation commands
 
+> **Review-only examples.** Do not execute these commands blindly.
+> Account definitions, grants, MySQL variables, filesystem paths,
+> and service settings must be verified against the actual
+> environment. Capture baseline evidence before making changes.
+> The shared PHP database account must not be exposed to
+> availability-threatening automatic lockout behavior.
+
+
 ```sql
 -- A1 / F5: remove anonymous accounts and test database
 DROP USER IF EXISTS ''@'localhost', ''@'%';
 DROP DATABASE IF EXISTS test;
 
--- A7 / C1: application account with lockout and least privilege
-CREATE USER 'claimshield_app'@'localhost' IDENTIFIED BY '<strong password>'
-  FAILED_LOGIN_ATTEMPTS 5 PASSWORD_LOCK_TIME 1;
-GRANT SELECT, INSERT, UPDATE, DELETE ON claimshield.claims    TO 'claimshield_app'@'localhost';
+-- A7 / C1: application service account (review-only example)
+-- Create only after validating credentials and the final schema.
+-- PHP customer-login throttling is configured separately.
+CREATE USER 'claimshield_app'@'localhost'
+  IDENTIFIED BY '<strong password>';
+
+-- Illustrative least-privilege grant; finalize per table and operation.
+GRANT SELECT, INSERT, UPDATE ON claimshield.claims
+  TO 'claimshield_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE         ON claimshield.customers TO 'claimshield_app'@'localhost';
 GRANT EXECUTE ON PROCEDURE claimshield.sp_log_event           TO 'claimshield_app'@'localhost';
 

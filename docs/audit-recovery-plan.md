@@ -1,6 +1,6 @@
 # ClaimShield — Audit, Recovery & Incident Investigation Plan
 
-**Issue:** #4 — Option C: Auditing, Backup & Incident Investigation
+**Issue:** #5 — Option C: Auditing, Backup & Incident Investigation
 **Branch:** `docs/audit-recovery-planning`
 **Status:** Planning (implementation starts once the schema and PHP application are ready)
 **Environment:** MySQL 8.4, PHP, local test environment with fictional data only
@@ -53,6 +53,27 @@
 
 ---
 
+### Integration decision — ClaimShield V1
+
+The approved database design uses two complementary tables:
+
+- `audit_logs` records business-data modifications and historical actions.
+- `security_events` records authentication failures, authorization
+  denials, suspicious activity, and security-related incidents.
+
+The PHP application and database triggers must use these structures
+consistently with the finalized schema.
+
+A restricted reporting view may combine metadata from both sources
+for the administrator security dashboard.
+
+The original `audit_log` table definition and queries below are
+planning examples, not executable final-schema SQL. They must be
+adapted to the two-table design before implementation.
+
+Heba remains responsible for defining audit capture, monitoring,
+backup/recovery evidence, and incident-investigation procedures.
+
 ## 1. Database Auditing & Monitoring
 
 ### 1.1 Why we need two logging layers
@@ -71,6 +92,37 @@ SET @app_user_id = 42, @app_role = 'adjuster', @app_ip = '192.168.1.15';
 ```
 
 Triggers read these variables. If `@app_user_id` is `NULL`, the change happened outside the application, which is itself a suspicious event.
+
+#### Audit attribution and connection lifecycle
+
+MySQL user-defined variables are connection-scoped and must never
+be assumed to represent the currently authenticated PHP user.
+
+For each application request:
+
+1. Initialize audit context on the active PDO connection before
+   executing any claim-related or sensitive database operation.
+2. Clear or overwrite `@app_user_id`, `@app_role`, and `@app_ip`
+   before setting the current authenticated user's context.
+3. For anonymous requests and failed logins, keep the application
+   user ID unset and record the event through the approved
+   application security-event logging mechanism.
+4. Do not trust role IDs, user IDs, or IP addresses supplied
+   directly by the browser. Derive identity and role from the
+   authenticated server-side session and validate proxy
+   configuration before using forwarded IP headers.
+5. If the application reconnects, initialize the audit context
+   again before performing sensitive operations.
+6. Prefer non-persistent PDO connections in V1. If connection
+   pooling is introduced later, require verified context reset
+   on every checkout.
+
+These context variables provide attribution for authorized
+application operations, not a security boundary. A database
+client with sufficient privileges may manipulate them.
+
+Events must also include a trustworthy database-account identity
+and should be correlated with the application's request context.
 
 ### 1.2 Events to log
 
@@ -94,6 +146,14 @@ Triggers read these variables. If `@app_user_id` is `NULL`, the change happened 
 | Audit tampering | Attempt to `UPDATE`/`DELETE` on `audit_log` | Trigger (blocks it) | CRITICAL |
 
 ### 1.3 Audit record structure
+
+> **Historical design example — not the approved V1 schema.**
+> The `CREATE TABLE audit_log` example below illustrates Heba's
+> original event-field requirements. Do not execute it as the
+> ClaimShield schema. Implementation must use Asaad's `audit_logs`
+> and `security_events` structures, reconciled with these fields.
+> Final logging routines and database grants require separate review.
+
 
 Every record answers **who, what, on which resource, when, from where, and with what result**.
 
@@ -129,7 +189,51 @@ CREATE TABLE audit_log (
 - **Retention.** Keep at least 1 year of logs in production. In the project, logs are kept for the whole test period.
 - **Optional tamper-evidence:** a `row_hash` column = `SHA2(CONCAT(previous_hash, row_data), 256)` makes any modification detectable (to discuss with the team).
 
+#### Audit-log integrity and tampering detection
+
+Audit-log protection and tampering detection are separate controls.
+
+**Prevention**
+
+- Ordinary application accounts must not have direct UPDATE or
+  DELETE privileges on `audit_logs` or `security_events`.
+- Application logging should use a narrowly scoped, reviewed
+  mechanism that accepts only permitted event data.
+- Where appropriate, database constraints or triggers can
+  reject prohibited changes to audit records.
+- Privileged database administrators may still bypass
+  application-level restrictions; database privileges and
+  triggers alone do not make logs immutable.
+
+**Detection**
+
+- A rejected modification must not be assumed to create a
+  durable audit row inside the rejected transaction.
+- Attempted audit tampering should be detected through an
+  independent channel, such as protected MySQL server logs,
+  authorized application security events, or external monitoring.
+- The security assessment must test both that the modification
+  was denied and that a separate, durable evidence source
+  captured the attempt.
+- Investigation queries referencing `AUDIT_TAMPER_ATTEMPT`
+  are applicable only after the corresponding event collection
+  mechanism has been implemented and verified.
+
+**Evidence requirements**
+
+Record the database principal, attempted operation, MySQL
+denial or error, unchanged protected records, and the
+independent evidence source. Use fictional data only.
+
 ### 1.4 Suspicious-activity detection queries
+
+> **Query specifications, not executable final queries.**
+> Queries Q1–Q13 express the intended detections. Their existing
+> `audit_log` references must be mapped to `audit_logs`,
+> `security_events`, or an explicitly defined reporting view.
+> Event names, fields, and expected results must be validated
+> against the implemented schema before execution.
+
 
 These queries power the security dashboard and the incident investigation. Thresholds are starting values and can be tuned.
 
@@ -309,6 +413,66 @@ The negative authorization scenarios above overlap with Ghizlane's security test
 | Retention | 7 daily + 4 weekly backups | Enough history without unlimited storage |
 | Location | `storage/backups/` (git-ignored) in the lab; a separate host or disk in a real deployment | `storage/` is never web-exposed (only `public/` is), and backups are never committed |
 | Objectives | RPO ≤ 24 h (full only), close to 0 with binlogs; RTO ≤ 1 h | Realistic targets for the project |
+
+### 2.1.1 Implementation safeguards and validation
+
+The backup and restore commands below are planning examples.
+They are not approved executable scripts until tested against
+the finalized MySQL 8.4 schema and local environment.
+
+**Backup reliability**
+
+- Create protected backup and secrets directories before use.
+- Use restrictive permissions for credentials, keys, and archives.
+- Fail immediately if the database dump, compression,
+  encryption, or checksum creation fails.
+- Never report a failed or incomplete archive as successful.
+- Protect the encryption key separately from the backup.
+- Preserve the agreed daily and weekly recovery points.
+  A seven-day deletion rule alone does not implement
+  the proposed four-week retention policy.
+- Use platform-appropriate checksum tools:
+  `shasum -a 256` is available on macOS;
+  `sha256sum` may require GNU coreutils.
+- Validate required MySQL backup privileges rather than
+  granting broad global privileges without justification.
+
+**Point-in-time recovery**
+
+- Confirm binary logging is enabled and retained long enough.
+- Capture and verify the correct binary-log coordinates
+  or GTID recovery metadata for each consistent backup.
+- Test the exact binary-log replay boundaries before relying
+  on them for incident recovery.
+- Avoid replaying database changes into an incompatible
+  schema or assuming that database renaming is an atomic
+  recovery mechanism.
+- Restore into an isolated test instance where practical,
+  with a separately configured recovery environment.
+
+**Controlled incident simulation**
+
+- Use only fictional test data.
+- Confirm that the proposed destructive operation is
+  compatible with foreign-key constraints.
+- Record baseline counts and expected post-backup changes.
+- Verify both recovered data and restored database objects,
+  including triggers, routines, and event definitions.
+- Measure actual recovery time and data loss before claiming
+  that RPO or RTO objectives were achieved.
+
+**Security and evidence**
+
+- Never commit backup archives, passwords, or encryption keys.
+- Preserve sanitized command outputs and integrity checks.
+- Record the exact MySQL version, schema revision, timestamp,
+  operator, and recovery result.
+- Execute destructive demonstrations only in an authorized
+  disposable environment.
+
+The final `scripts/backup.sh` and `scripts/restore.sh`
+must implement these safeguards and pass an end-to-end
+restore test before their procedures are marked complete.
 
 ### 2.2 Dedicated backup account
 
