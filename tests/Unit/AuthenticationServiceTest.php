@@ -28,6 +28,14 @@ final class AuthenticationServiceTest extends TestCase
 
                 return $this->user;
             }
+
+            public function findById(int $id): ?array
+            {
+                return $this->user !== null
+                    && $this->user['id'] === $id
+                    ? $this->user
+                    : null;
+            }
         };
     }
 
@@ -169,6 +177,64 @@ final class AuthenticationServiceTest extends TestCase
 
         self::assertNull($service->currentUser());
         self::assertArrayNotHasKey('user_id', $_SESSION);
+
+        SessionManager::destroy();
+    }
+
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testDisabledAccountInvalidatesExistingSession(): void
+    {
+        SessionManager::start();
+        $_SESSION['user_id'] = 42;
+        $_SESSION['user_role'] = 'CUSTOMER';
+
+        $service = new AuthenticationService(
+            $this->repository($this->user(status: 'DISABLED'))
+        );
+
+        self::assertNull($service->currentUser());
+        self::assertArrayNotHasKey('user_id', $_SESSION);
+        self::assertArrayNotHasKey('user_role', $_SESSION);
+
+        SessionManager::destroy();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testChangedRoleInvalidatesExistingSession(): void
+    {
+        SessionManager::start();
+        $_SESSION['user_id'] = 42;
+        $_SESSION['user_role'] = 'MANAGER';
+
+        $service = new AuthenticationService(
+            $this->repository($this->user(role: 'CUSTOMER'))
+        );
+
+        self::assertNull($service->currentUser());
+        self::assertArrayNotHasKey('user_id', $_SESSION);
+        self::assertArrayNotHasKey('user_role', $_SESSION);
+
+        SessionManager::destroy();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testDeletedAccountInvalidatesExistingSession(): void
+    {
+        SessionManager::start();
+        $_SESSION['user_id'] = 42;
+        $_SESSION['user_role'] = 'CUSTOMER';
+
+        $service = new AuthenticationService(
+            $this->repository(null)
+        );
+
+        self::assertNull($service->currentUser());
+        self::assertArrayNotHasKey('user_id', $_SESSION);
+        self::assertArrayNotHasKey('user_role', $_SESSION);
 
         SessionManager::destroy();
     }

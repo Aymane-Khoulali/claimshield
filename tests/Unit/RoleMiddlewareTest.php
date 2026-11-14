@@ -33,6 +33,11 @@ final class RoleMiddlewareTest extends TestCase
             {
                 return $email === $this->user['email'] ? $this->user : null;
             }
+
+            public function findById(int $id): ?array
+            {
+                return $id === $this->user['id'] ? $this->user : null;
+            }
         };
 
         return new AuthenticationService($repository);
@@ -105,9 +110,12 @@ final class RoleMiddlewareTest extends TestCase
         $middleware = new RoleMiddleware($this->auth());
 
         self::assertSame(
-            403,
+            401,
             $middleware->check(['SUPERADMIN', 'ADMIN'])
         );
+
+        self::assertArrayNotHasKey('user_id', $_SESSION);
+        self::assertArrayNotHasKey('user_role', $_SESSION);
 
         SessionManager::destroy();
     }

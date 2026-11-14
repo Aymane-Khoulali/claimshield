@@ -75,9 +75,30 @@ final class AuthenticationService
             return null;
         }
 
+        $id = $_SESSION['user_id'];
+        $sessionRole = $_SESSION['user_role'];
+
+        $user = $this->users->findById($id);
+
+        if (
+            $user === null
+            || $user['id'] !== $id
+            || strtoupper($user['status']) !== 'ACTIVE'
+            || !ApplicationRole::isValid(strtoupper($user['role']))
+            || strtoupper($user['role']) !== $sessionRole
+        ) {
+            unset(
+                $_SESSION['user_id'],
+                $_SESSION['user_role'],
+                $_SESSION['user_email']
+            );
+
+            return null;
+        }
+
         return [
-            'id' => $_SESSION['user_id'],
-            'role' => $_SESSION['user_role'],
+            'id' => $id,
+            'role' => $sessionRole,
         ];
     }
 }

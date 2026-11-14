@@ -28,4 +28,20 @@ interface UserRepositoryInterface
      * }|null
      */
     public function findByEmail(string $email): ?array;
+
+    /**
+     * Retrieve current account status and active application role.
+     *
+     * Used to revalidate authenticated sessions when a user
+     * is disabled or their role assignment changes.
+     *
+     * @return array{
+     *     id: int,
+     *     email: string,
+     *     password_hash: string,
+     *     role: string,
+     *     status: string
+     * }|null
+     */
+    public function findById(int $id): ?array;
 }
