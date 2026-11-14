@@ -5,7 +5,9 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
 use ClaimShield\Config\Env;
+use ClaimShield\Services\SessionManager;
 
+SessionManager::start();
 $appName = Env::get('APP_NAME', 'ClaimShield');
 
 header('Content-Type: text/html; charset=UTF-8');
