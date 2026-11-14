@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ClaimShield\Middleware;
 
 use ClaimShield\Services\AuthenticationService;
+use ClaimShield\Security\ApplicationRole;
 
 final class RoleMiddleware
 {
@@ -21,7 +22,8 @@ final class RoleMiddleware
             return 401;
         }
 
-        if (!in_array($user['role'], $allowedRoles, true)) {
+        if (!ApplicationRole::isValid($user['role'])
+            || !in_array($user['role'], $allowedRoles, true)) {
             return 403;
         }
 

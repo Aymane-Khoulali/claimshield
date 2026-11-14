@@ -5,17 +5,11 @@ declare(strict_types=1);
 namespace ClaimShield\Services;
 
 use ClaimShield\Repositories\UserRepositoryInterface;
+use ClaimShield\Security\ApplicationRole;
 use RuntimeException;
 
 final class AuthenticationService
 {
-    private const ALLOWED_ROLES = [
-        'CUSTOMER',
-        'ADJUSTER',
-        'MANAGER',
-        'ADMIN',
-    ];
-
     public function __construct(
         private readonly UserRepositoryInterface $users
     ) {
@@ -46,7 +40,7 @@ final class AuthenticationService
 
         if (
             strtoupper($user['status']) !== 'ACTIVE'
-            || !in_array(strtoupper($user['role']), self::ALLOWED_ROLES, true)
+            || !ApplicationRole::isValid(strtoupper($user['role']))
             || !password_verify($password, $user['password_hash'])
         ) {
             return false;

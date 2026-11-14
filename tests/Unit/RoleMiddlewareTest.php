@@ -92,4 +92,43 @@ final class RoleMiddlewareTest extends TestCase
 
         SessionManager::destroy();
     }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testInvalidSessionRoleIsAlwaysRejected(): void
+    {
+        SessionManager::start();
+
+        $_SESSION['user_id'] = 42;
+        $_SESSION['user_role'] = 'SUPERADMIN';
+
+        $middleware = new RoleMiddleware($this->auth());
+
+        self::assertSame(
+            403,
+            $middleware->check(['SUPERADMIN', 'ADMIN'])
+        );
+
+        SessionManager::destroy();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testValidSessionRoleCannotAccessUnrelatedRole(): void
+    {
+        SessionManager::start();
+
+        $_SESSION['user_id'] = 42;
+        $_SESSION['user_role'] = 'CUSTOMER';
+
+        $middleware = new RoleMiddleware($this->auth());
+
+        self::assertSame(
+            403,
+            $middleware->check(['ADMIN'])
+        );
+
+        SessionManager::destroy();
+    }
+
 }
