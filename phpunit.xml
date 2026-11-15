@@ -7,5 +7,9 @@
         <testsuite name="ClaimShield Unit Tests">
             <directory>tests/Unit</directory>
         </testsuite>
+
+        <testsuite name="ClaimShield Security Tests">
+            <directory>tests/Security</directory>
+        </testsuite>
     </testsuites>
 </phpunit>
