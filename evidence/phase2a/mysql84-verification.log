@@ -1,0 +1,54 @@
+﻿CLAIMSHIELD PHASE 2A - REAL MYSQL EXECUTION EVIDENCE
+Generated on the LOCAL Windows PC, never prefilled.
+Timestamp: 2026-11-18 19:56:45 +00:00
+Database (disposable only): claimshield_phase2a_test
+Scope: MySQL schema, fictional seeds, 21 verification checks
+Approved v2.1 comparison: PENDING until approved ERD is provided
+=============================================================
+
+===== SERVER VERSION =====
+EXIT_CODE: 0
+8.4.13
+
+===== CHECK DATABASE DOES NOT ALREADY EXIST =====
+EXIT_CODE: 0
+0
+
+===== CREATE NEW DISPOSABLE DATABASE =====
+EXIT_CODE: 0
+
+===== EXECUTE schema.sql =====
+EXIT_CODE: 0
+
+===== EXECUTE seeds.sql =====
+EXIT_CODE: 0
+
+===== EXECUTE verify_constraints.sql =====
+EXIT_CODE: 0
+1	claim must match policy owner	1452	1452	PASS	Composite claim(policy_id,customer_id) FK
+2	policy customer foreign key	1452	1452	PASS	Nonexistent customer rejected
+3	unique user email	1062	1062	PASS	Duplicate fictional email rejected
+4	one active role per user	1062	1062	PASS	Generated active_user_id UNIQUE
+5	one active adjuster per claim	1062	1062	PASS	Generated active_claim_id UNIQUE
+6	unique assessment version	1062	1062	PASS	UNIQUE(claim_id, assessment_version)
+7	assessment claim-assignment integrity	1452	1452	PASS	Composite assessment-to-assignment FK
+8	assessment assessor matches assignment	1452	1452	PASS	Composite FK includes adjuster_user_id
+9	role history date CHECK	3819	3819	PASS	revoked_at must not precede assigned_at
+10	supported recommendation CHECK	3819	3819	PASS	Only APPROVE/REJECT supported in V1
+11	unique document storage key	1062	1062	PASS	Duplicate opaque storage_key rejected
+12	historic revoked role allowed	NULL	NULL	PASS	Revoke history need not be overwritten
+13	historic ended assignment allowed	NULL	NULL	PASS	Previous assignments remain addressable
+14	valid next assessment version allowed	NULL	NULL	PASS	Version 3 would insert, then is rolled back
+15	seed assessments reference correct assignment	NULL	NULL	PASS	No orphan / wrong-assessor assessments in seeds
+16	seed claim-policy owners match	NULL	NULL	PASS	Every seeded claim belongs to the policy customer
+17	seed active user roles unique	NULL	NULL	PASS	At most one active application role per user
+18	seed active claim assignments unique	NULL	NULL	PASS	At most one active adjuster per claim
+19	two historic assessment versions preserved	NULL	NULL	PASS	Claim 303 retains v1 and v2 from different assignments
+20	latest status history matches each claim	NULL	NULL	PASS	Final recorded status equals current claim status
+21	five claim statuses and terminal flags	NULL	NULL	PASS	Approved/rejected terminal only
+21	21	0
+
+PASS_ROWS: 21
+FAIL_ROWS: 0
+SUMMARY_21_21_0: True
+FINAL_RESULT: PASS
