@@ -1,0 +1,28 @@
+ClaimShield Phase 2A - STATIC SOURCE INSPECTION (not MySQL execution)
+Date: 2026-11-15
+Reference: v2.0 source plus approved v2.1 coordination document (2026-11-09)
+Status on 2026-11-15: SOURCE REVIEW COMPLETE; MYSQL 8.4 RUNTIME NOT YET RUN
+
+Core CREATE TABLE statements: 13
+Explicit InnoDB tables: 13
+Declared FOREIGN KEY constraints: 22
+Named UNIQUE KEY constraints: 15
+Declared CHECK constraints: 13
+Verification result inserts (designed checks): 21
+Error classes explicitly expected: 1452, 1062, 3819
+Synthetic test account bcrypt hashes: 8
+PHP password_verify() checks against fixture-only secret: 8/8 SUCCESS
+Actual MySQL server version: NOT AVAILABLE
+Actual MySQL test rows / PASS count: NOT AVAILABLE
+Approved v2.1 design reconciliation: DOCUMENTED (source-level only, no MySQL execution)
+
+Aymane approved: retain additional assessor/assignment composite FK,
+retain permissions and role_permissions, leave audit_logs/security_events to Heba.
+
+FINAL SUBMISSION BLOCKERS:
+1. v2.1 coordination changes reconciled; no additional ERD drawing changes specified.
+2. Execute SQL on a real MySQL 8.4 server, preserve evidence/mysql84-verification.log.
+3. Investigate and fix any failed tests, then document actual results.
+
+LATER RUNTIME UPDATE (separate from this historical static inspection):
+On 2026-11-18 Asaad supplied evidence/mysql84-verification.log from MySQL 8.4.13: schema/seeds exit 0; 21 PASS, 0 FAIL. This static report is retained for provenance; its NOT AVAILABLE entries describe the earlier 2026-11-15 inspection only. Final ERD sign-off remains pending.
