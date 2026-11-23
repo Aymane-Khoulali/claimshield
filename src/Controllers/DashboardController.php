@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ClaimShield\Controllers;
 
 use ClaimShield\Middleware\RoleMiddleware;
+use ClaimShield\Security\CsrfToken;
 use ClaimShield\Services\AuthenticationService;
 
 final class DashboardController
@@ -27,9 +28,11 @@ final class DashboardController
         if ($status !== 200) {
             http_response_code($status);
             header('Content-Type: text/plain; charset=UTF-8');
+
             echo $status === 401
                 ? '401 Unauthorized'
                 : '403 Forbidden';
+
             return;
         }
 
@@ -49,6 +52,12 @@ final class DashboardController
         );
 
         $userId = (int) $user['id'];
+
+        $csrfToken = htmlspecialchars(
+            CsrfToken::generate(),
+            ENT_QUOTES,
+            'UTF-8'
+        );
 
         header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store');
@@ -70,6 +79,7 @@ final class DashboardController
             min-height: 100vh;
             margin: 0;
         }
+
         main {
             background: white;
             padding: 2rem;
@@ -77,6 +87,7 @@ final class DashboardController
             border-radius: 12px;
             width: min(480px, 90vw);
         }
+
         .role {
             display: inline-block;
             padding: .4rem .8rem;
@@ -84,15 +95,58 @@ final class DashboardController
             border-radius: 6px;
             font-weight: 600;
         }
+
+        .logout-form {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .logout-button {
+            background: #172033;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: .75rem 1.25rem;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #334155;
+        }
     </style>
 </head>
 <body>
 <main>
     <h1>ClaimShield Dashboard</h1>
+
     <p>Authentication successful.</p>
+
     <p>Account ID: {$userId}</p>
+
     <p>Role: <span class="role">{$role}</span></p>
+
     <p>Your protected dashboard is operational.</p>
+
+    <form
+        class="logout-form"
+        method="post"
+        action="/logout"
+    >
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{$csrfToken}"
+        >
+
+        <button
+            class="logout-button"
+            type="submit"
+        >
+            Sign out
+        </button>
+    </form>
 </main>
 </body>
 </html>

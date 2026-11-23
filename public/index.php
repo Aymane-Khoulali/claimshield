@@ -8,6 +8,7 @@ use ClaimShield\Config\Database;
 use ClaimShield\Config\Env;
 use ClaimShield\Controllers\DashboardController;
 use ClaimShield\Controllers\LoginController;
+use ClaimShield\Controllers\LogoutController;
 use ClaimShield\Http\Router;
 use ClaimShield\Middleware\RoleMiddleware;
 use ClaimShield\Repositories\MySqlUserRepository;
@@ -135,6 +136,18 @@ $router->get('/dashboard', static function () use ($authentication): void {
     );
 
     $controller->show();
+});
+
+/*
+ * POST /logout
+ *
+ * Validate the CSRF token, destroy the authenticated
+ * session, and redirect to the login page.
+ */
+$router->post('/logout', static function () use ($authentication): void {
+    $controller = new LogoutController($authentication());
+
+    $controller->submit($_POST);
 });
 
 /*
