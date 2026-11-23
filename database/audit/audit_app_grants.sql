@@ -1,28 +1,49 @@
--- ClaimShield | Phase 2B | Audit privileges for the PHP application account | MySQL 8.4
--- OWNER: Heba (Issue #4). Run AFTER audit_schema.sql and audit_triggers.sql, once the application account exists.
--- The account itself (and its business-table privileges) is created by the database-privileges work, not here.
+-- ClaimShield | Phase 2B | Audit application privileges | MySQL 8.4
+-- Original audit implementation: Heba Dahmane
 --
--- The application account receives NO privilege on audit_logs or security_events.
--- It can only:
---   * set / clear its request context            -> sp_audit_set_context, sp_audit_clear_context
---   * report application security events          -> sp_record_security_event
---   * read the administrator dashboard read model -> v_security_dashboard (metadata only)
+-- Run after audit_schema.sql and audit_triggers.sql.
+-- The application account must already exist.
 --
--- Adjust the account name here if it differs, and in fn_audit_is_app_account (audit_schema.sql).
+-- The application account may:
+--   1. Set and clear request audit context.
+--   2. Record application security events.
+--
+-- It must NOT read or directly modify audit_logs or security_events.
+-- It must NOT read v_security_dashboard.
+--
+-- Administrator dashboard access requires a separate, restricted
+-- database account and PHP-level ADMIN authorization.
 
 SET @app_account = '''claimshield_app''@''localhost''';
 
-SET @sql = CONCAT('GRANT EXECUTE ON PROCEDURE sp_audit_set_context TO ', @app_account);
-PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @sql = CONCAT(
+    'GRANT EXECUTE ON PROCEDURE sp_audit_set_context TO ',
+    @app_account
+);
+PREPARE s FROM @sql;
+EXECUTE s;
+DEALLOCATE PREPARE s;
 
-SET @sql = CONCAT('GRANT EXECUTE ON PROCEDURE sp_audit_clear_context TO ', @app_account);
-PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @sql = CONCAT(
+    'GRANT EXECUTE ON PROCEDURE sp_audit_clear_context TO ',
+    @app_account
+);
+PREPARE s FROM @sql;
+EXECUTE s;
+DEALLOCATE PREPARE s;
 
-SET @sql = CONCAT('GRANT EXECUTE ON PROCEDURE sp_record_security_event TO ', @app_account);
-PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+SET @sql = CONCAT(
+    'GRANT EXECUTE ON PROCEDURE sp_record_security_event TO ',
+    @app_account
+);
+PREPARE s FROM @sql;
+EXECUTE s;
+DEALLOCATE PREPARE s;
 
-SET @sql = CONCAT('GRANT SELECT ON v_security_dashboard TO ', @app_account);
-PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
+-- No dashboard SELECT privilege is granted to the application account.
+-- Fresh installations therefore deny direct dashboard access.
+-- Existing installations with an earlier dashboard grant require a
+-- separate privilege migration to revoke that grant.
 
--- Verification (expected: no INSERT/UPDATE/DELETE/ALTER/DROP/TRIGGER on the audit objects):
+-- Verification:
 -- SHOW GRANTS FOR 'claimshield_app'@'localhost';

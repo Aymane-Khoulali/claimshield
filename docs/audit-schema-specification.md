@@ -47,7 +47,7 @@ Both tables share `request_id`, so a full HTTP request can be reconstructed acro
 | `table_name` | VARCHAR(64) | Audited table |
 | `record_id` | BIGINT UNSIGNED | Primary key of the changed row (`role_id` for `role_permissions`) |
 | `claim_id` | BIGINT UNSIGNED | Set for `claims`, `claim_assignments`, `claim_assessments`, `claim_documents` |
-| `actor_user_id` | BIGINT UNSIGNED, **FK → `users`** | Verified application user (only when `context_status = TRUSTED`) |
+| `actor_user_id` | BIGINT UNSIGNED, **FK → `users`** | Application-supplied user ID (only when `context_status = TRUSTED`; PHP is responsible for verifying the authenticated session) |
 | `actor_role_code` | VARCHAR(40) | Active role **looked up in `user_roles`**, not supplied by PHP |
 | `claimed_actor_user_id` | BIGINT UNSIGNED | User id presented in the session context, kept as evidence even when not trusted |
 | `context_status` | ENUM | `TRUSTED`, `MISSING`, `INVALID`, `UNTRUSTED` (§4) |
@@ -79,7 +79,7 @@ Session variables can be set by any client, so the context is only trusted under
 | `INVALID` | Application account, unknown user id | No actor; WARNING event |
 | `UNTRUSTED` | Any other account (DBA console, script…) | **Context ignored**, claimed id kept as evidence; HIGH event |
 
-The database account (`USER()`) is always recorded, whatever the context. The role is always looked up in `user_roles`; PHP never supplies it. The list of trusted accounts is in `fn_audit_is_app_account()` (`'claimshield_app'`).
+The database account (`USER()`) is always recorded, whatever the context. The role is always looked up in `user_roles`; PHP never supplies it. The list of trusted accounts is in `fn_audit_is_app_account()` (`'claimshield_app'`). `TRUSTED` does not mean MySQL independently authenticated the human user. PHP must derive the actor ID from a validated, fully authenticated session and never from request input.
 
 ## 5. `security_events`
 
@@ -174,7 +174,7 @@ Rules for `security_events`:
 
 | Control | Mechanism | Test |
 |---|---|---|
-| No direct writes by the application | `claimshield_app` has **no** privilege on either table; it can only EXECUTE `sp_audit_set_context`, `sp_audit_clear_context`, `sp_record_security_event` and SELECT `v_security_dashboard` | E01–E06, E13 |
+| No direct writes by the application | `claimshield_app` has **no** privilege on either table; it can only EXECUTE `sp_audit_set_context`, `sp_audit_clear_context`, `sp_record_security_event` ; it cannot SELECT `v_security_dashboard` | E01–E06, E09, E13 |
 | Internal writers are not callable | `sp_audit_write`, `sp_security_event_insert` executable only by the definer | E07 |
 | Definer cannot be used to log in | Triggers and routines run as `'claimshield_audit_owner'@'localhost'`, **ACCOUNT LOCK**, no UPDATE/DELETE privilege | — |
 | Append-only, even for administrators | BEFORE UPDATE triggers always refuse; BEFORE DELETE triggers refuse rows younger than the retention period | E10–E12 |
