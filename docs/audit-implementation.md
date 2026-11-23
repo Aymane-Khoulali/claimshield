@@ -32,7 +32,11 @@ mysql --default-character-set=utf8mb4 -u root -p $DB < database/audit/audit_trig
 mysql --default-character-set=utf8mb4 -u root -p $DB < database/audit/audit_app_grants.sql  # once claimshield_app exists
 ```
 
-- `audit_schema.sql` prints a random password for `claimshield_audit_owner`. **Ignore it**: the account is `ACCOUNT LOCK`ed and is only used as a definer.
+- Before installing the audit layer, provision `claimshield_audit_owner@localhost` as a dedicated MySQL account with a strong password satisfying the server's password policy. The account must be ACCOUNT LOCKED and must never be used by PHP.
+
+- `audit_schema.sql` does not create or modify the audit-owner account. The test runner verifies that the account exists and is locked before recreating its disposable test database.
+
+- To provision a new account, an administrator can execute `CREATE USER 'claimshield_audit_owner'@'localhost' IDENTIFIED BY '<strong-generated-secret>' ACCOUNT LOCK;` using a separately generated, policy-compliant secret. Never commit credentials or include them in terminal screenshots. For an existing account, verify its locked status instead of rotating its credentials.
 - Load the seeds **before** the audit layer. Otherwise every seed row is logged as a change made outside the application (`UNTRUSTED`).
 - The scripts create objects without `IF NOT EXISTS`, following `schema.sql`, so run them once per empty database.
 
@@ -41,7 +45,7 @@ mysql --default-character-set=utf8mb4 -u root -p $DB < database/audit/audit_app_
 | Account | Privileges on the audit layer | Purpose |
 |---|---|---|
 | `claimshield_audit_owner@localhost` (**locked**) | SELECT, INSERT, TRIGGER on `audit_logs` and `security_events`; SELECT, TRIGGER on the 10 audited tables; SELECT on `claim_statuses`; EXECUTE on the audit routines | Definer of every audit trigger, routine and view. MySQL requires these privileges at execution time. **No UPDATE or DELETE anywhere.** |
-| `claimshield_app@localhost` | EXECUTE `sp_audit_set_context`, `sp_audit_clear_context`, `sp_record_security_event`; SELECT `v_security_dashboard` | **Nothing on the audit tables themselves** |
+| `claimshield_app@localhost` | EXECUTE `sp_audit_set_context`, `sp_audit_clear_context`, `sp_record_security_event`; NO SELECT on `v_security_dashboard` | **Nothing on the audit tables themselves** |
 | Investigator / DBA (personal account) | SELECT on `audit_logs`, `security_events` | Runs `investigation_queries.sql` |
 
 Check:
@@ -50,6 +54,18 @@ SHOW GRANTS FOR 'claimshield_app'@'localhost';
 SHOW GRANTS FOR 'claimshield_audit_owner'@'localhost';
 SELECT user, host, account_locked FROM mysql.user WHERE user LIKE 'claimshield%';
 ```
+
+### Administrator dashboard isolation
+
+The shared `claimshield_app` account has no SELECT privilege on
+`v_security_dashboard`, `security_events`, or `audit_logs`.
+
+The future administrator dashboard must use a separately provisioned,
+read-only database identity. PHP must independently enforce the ADMIN
+role before accessing that identity or displaying security events.
+
+The dashboard account must never be exposed to the browser or used
+for ordinary business requests.
 
 ## 4. PHP integration (for Aymane)
 
@@ -64,7 +80,13 @@ if ($session->isAuthenticated()) {
 }
 ```
 
-Every INSERT/UPDATE/DELETE after that is attributed to the user. Nothing else is needed for business changes: the triggers do the rest.
+Every audited INSERT/UPDATE/DELETE after context initialization is attributed to the user ID supplied by the application. The triggers record the resulting changes automatically.
+
+**Important trust boundary:** `TRUSTED` means that the database recognized the approved application account and received an existing user ID. It does NOT mean that MySQL independently authenticated the human user.
+
+PHP must obtain the actor ID exclusively from a validated, fully authenticated session (including MFA when required). Never accept the actor ID from request parameters, form fields, or other untrusted inputs.
+
+Clear audit context when acquiring a database connection, including reused connections. Set it only after validating the user's session, and prevent unauthenticated requests from inheriting another user's context.
 
 ### 4.2 Security events, outside the business transaction
 A security event written **inside** a transaction that is then rolled back is lost (test **D03**). That is exactly what happens for a refused action. Rule:
@@ -107,7 +129,7 @@ Events PHP should send: `LOGIN_SUCCESS` and `LOGIN_FAILURE` (pass the identifier
 Never pass passwords, tokens or session ids. The database redacts suspicious `details` keys and strips query strings anyway.
 
 ### 4.3 Security dashboard
-Read from `v_security_dashboard` (metadata only). Restrict the page to the administrator role in PHP and log `SECURITY_DASHBOARD_VIEWED`.
+Read from `v_security_dashboard` using a separate read-only dashboard database account, never `claimshield_app`. Enforce the ADMIN role in PHP before opening that connection, and log `SECURITY_DASHBOARD_VIEWED`.
 
 ## 5. Verifying the logging
 
@@ -122,12 +144,12 @@ host=localhost
 EOF
 chmod 600 ~/.claimshield-admin.cnf
 
-ADMIN_CNF=~/.claimshield-admin.cnf APP_PASSWORD='<test password>' \
+ADMIN_CNF=~/.claimshield-admin.cnf APP_CNF=~/.claimshield-app.cnf \
   bash database/audit/tests/run_audit_tests.sh | tee evidence/phase2b/audit-test-run.log
 ```
 
 - The script **drops and recreates** `claimshield_audit_test`. It refuses any database name that does not end in `_test`.
-- If `claimshield_app@localhost` already exists, `APP_PASSWORD` must be its current password. If it does not exist, the script creates it.
+- Provision `claimshield_app@localhost` separately before running the suite. `APP_CNF` must point to a private MySQL option file containing its credentials, with permissions restricted to the local user (`chmod 600`). The runner never creates the account or receives its password as a command-line argument.
 - On Windows, run it from **Git Bash**. Add `MYSQL="/c/xampp/mysql/bin/mysql.exe"` (or your MySQL path) if `mysql` is not on the PATH.
 - Exit code 0 means every check passed.
 
@@ -200,7 +222,7 @@ SELECT event_type, actor_user_id, actor_role_code, context_status, changed_field
 | Plan (`audit-recovery-plan.md`) | Implementation | Why |
 |---|---|---|
 | One `audit_log` table | `audit_logs` + `security_events` | Requested two-table architecture; separates trusted change history from reported events |
-| PHP sets `@app_user_id`, `@app_role`, `@app_ip` | `sp_audit_set_context(user, request, ip)`; **role looked up by the database** | The role is not taken from PHP; the context is only trusted for the app account |
+| PHP sets `@app_user_id`, `@app_role`, `@app_ip` | `sp_audit_set_context(user, request, ip)`; **role looked up by the database** | The role is not taken from PHP; the context is accepted for the app account, but PHP remains responsible for validating the authenticated actor |
 | `AUDIT_TAMPER_ATTEMPT` logged | Tampering is **blocked** but cannot be logged by the database | A refused statement rolls back its own writes (spec §7) |
 | `severity` in the single table | Severity and outcome only in `security_events`, derived by the database | Committed changes need no severity |
 

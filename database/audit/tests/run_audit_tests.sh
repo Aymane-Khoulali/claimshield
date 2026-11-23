@@ -6,7 +6,7 @@
 # are protected. Prints one PASS/FAIL line per check and exits non-zero if any check fails.
 #
 # Usage (from the repository root, Linux/macOS or Git Bash on Windows):
-#   ADMIN_CNF=~/.claimshield-admin.cnf APP_PASSWORD='<test password>' \
+#   ADMIN_CNF=~/.claimshield-admin.cnf APP_CNF=~/.claimshield-app.cnf \
 #     bash database/audit/tests/run_audit_tests.sh | tee evidence/phase2b/audit-test-run.log
 #
 #   ADMIN_CNF     option file with an administrative account, e.g.
@@ -14,27 +14,50 @@
 #                   user=root
 #                   password=...
 #                   host=localhost
-#   APP_PASSWORD  password of 'claimshield_app'@'localhost'. The account is created with this password
-#                 if it does not exist; if it exists, this must be its current password.
+#   APP_CNF       private MySQL option file for a separately provisioned
+#                 claimshield_app test account (permissions: chmod 600).
 #   TEST_DB       optional, default claimshield_audit_test (must end with _test; it is DROPPED and recreated)
 #   MYSQL         optional, path to the mysql client (default: mysql)
-#   APP_HOST      optional, host used to connect as the app account (default: localhost)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MYSQL="${MYSQL:-mysql}"
 TEST_DB="${TEST_DB:-claimshield_audit_test}"
-APP_HOST="${APP_HOST:-localhost}"
 : "${ADMIN_CNF:?Set ADMIN_CNF to an option file with admin credentials}"
-: "${APP_PASSWORD:?Set APP_PASSWORD to the claimshield_app test password}"
+: "${APP_CNF:?Set APP_CNF to the private claimshield_app option file}"
 
 case "$TEST_DB" in *_test) ;; *) echo "Refusing: TEST_DB must end with _test" >&2; exit 2 ;; esac
 
-APP_CNF="$(mktemp)"; chmod 600 "$APP_CNF"
-trap 'rm -f "$APP_CNF"' EXIT
-printf '[client]\nuser=claimshield_app\npassword=%s\nhost=%s\n' "$APP_PASSWORD" "$APP_HOST" > "$APP_CNF"
-# Reuse the connection endpoint (socket/port) of the admin option file.
-grep -E '^\s*(socket|port)\s*=' "$ADMIN_CNF" >> "$APP_CNF" || true
+if [ ! -f "$APP_CNF" ] || [ ! -r "$APP_CNF" ]; then
+    echo "ERROR: APP_CNF must reference a readable private MySQL option file." >&2
+    exit 2
+fi
+
+# Validate the disposable database name before using it in SQL.
+if [[ ! "$TEST_DB" =~ ^[A-Za-z0-9_]+_test$ ]]; then
+    echo "ERROR: Invalid disposable test database name." >&2
+    exit 2
+fi
+
+# Check account provisioning before dropping the test database.
+if ! "$MYSQL" --defaults-extra-file="$ADMIN_CNF" -N -B \
+    -e "SELECT 1 FROM mysql.user WHERE User = 'claimshield_app' AND Host = 'localhost'" \
+    2>/dev/null | grep -qx '1'; then
+    echo "ERROR: claimshield_app@localhost must exist before running tests." >&2
+    exit 2
+fi
+
+# Verify the audit definer exists and cannot authenticate.
+# Perform this check before dropping the disposable test database.
+if ! "$MYSQL" --defaults-extra-file="$ADMIN_CNF" -N -B \
+    -e "SELECT 1 FROM mysql.user
+        WHERE User = 'claimshield_audit_owner'
+          AND Host = 'localhost'
+          AND account_locked = 'Y'" \
+    2>/dev/null | grep -qx '1'; then
+    echo "ERROR: claimshield_audit_owner@localhost must exist and be ACCOUNT LOCKED." >&2
+    exit 2
+fi
 
 PASS=0; FAIL=0
 admin()      { "$MYSQL" --defaults-extra-file="$ADMIN_CNF" --default-character-set=utf8mb4 -N -B "$TEST_DB" -e "$1" 2>&1; }
@@ -63,9 +86,11 @@ admin_file "$ROOT/database/schema.sql"                        || { echo "schema.
 admin_file "$ROOT/database/seeds.sql"                         || { echo "seeds.sql failed"; exit 1; }
 admin_file "$ROOT/database/audit/audit_schema.sql" >/dev/null || { echo "audit_schema.sql failed"; exit 1; }
 admin_file "$ROOT/database/audit/audit_triggers.sql"          || { echo "audit_triggers.sql failed"; exit 1; }
-# Test-only application account with business privileges (the real grants belong to the DB privileges work).
-admin "CREATE USER IF NOT EXISTS 'claimshield_app'@'localhost' IDENTIFIED BY '$APP_PASSWORD';
-       GRANT SELECT, INSERT, UPDATE ON users TO 'claimshield_app'@'localhost';
+# Test-only application account must be provisioned separately.
+# Never place credentials in SQL passed through mysql -e.
+# Test account credentials are loaded from the private APP_CNF option file.
+# Grant permissions only on the disposable test database.
+admin "GRANT SELECT, INSERT, UPDATE ON users TO 'claimshield_app'@'localhost';
        GRANT SELECT ON roles TO 'claimshield_app'@'localhost';
        GRANT SELECT, INSERT, UPDATE ON user_roles TO 'claimshield_app'@'localhost';
        GRANT SELECT, INSERT, UPDATE ON customers TO 'claimshield_app'@'localhost';
@@ -75,6 +100,12 @@ admin "CREATE USER IF NOT EXISTS 'claimshield_app'@'localhost' IDENTIFIED BY '$A
        GRANT SELECT, INSERT, UPDATE ON claim_assignments TO 'claimshield_app'@'localhost';
        GRANT SELECT, INSERT, UPDATE ON claim_assessments TO 'claimshield_app'@'localhost';
        GRANT SELECT, INSERT, UPDATE, DELETE ON claim_documents TO 'claimshield_app'@'localhost';" >/dev/null
+
+if ! app "SELECT 1;" >/dev/null 2>&1; then
+    echo "ERROR: claimshield_app cannot connect to the test database." >&2
+    exit 1
+fi
+
 admin_file "$ROOT/database/audit/audit_app_grants.sql"        || { echo "audit_app_grants.sql failed"; exit 1; }
 check S01 "seeds loaded before the audit layer: audit tables start empty" "0" "$(admin "SELECT (SELECT COUNT(*) FROM audit_logs) + (SELECT COUNT(*) FROM security_events)")"
 check S02 "34 triggers installed" "34" "$(admin "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()")"
@@ -253,8 +284,7 @@ check_error E05 "app cannot TRUNCATE audit_logs"            1142 "$(app "TRUNCAT
 check_error E06 "app cannot read audit_logs directly"       1142 "$(app "SELECT COUNT(*) FROM audit_logs;")"
 check_error E07 "app cannot call internal writer sp_audit_write" 1370 "$(app "CALL sp_audit_write('CLAIM_UPDATED','UPDATE','claims',1,1,NULL,NULL,NULL,NULL,@x);")"
 check_error E08 "app cannot drop the audit triggers"        1142 "$(app "DROP TRIGGER trg_audit_claims_au;")"
-check E09 "app can read the dashboard view (metadata only)" "1	0" \
-      "$(app "SELECT COUNT(*) > 0, SUM(column_name IN ('attempted_identifier_hash','user_agent','details')) FROM information_schema.COLUMNS WHERE table_schema = DATABASE() AND table_name = 'v_security_dashboard' AND (SELECT COUNT(*) FROM v_security_dashboard) > 0;")"
+check_error E09 "app cannot read administrator dashboard" 1142 "$(app "SELECT COUNT(*) FROM v_security_dashboard;")"
 check_error E10 "even an administrator cannot UPDATE audit_logs"              1644 "$(admin "UPDATE audit_logs SET actor_user_id = NULL WHERE audit_id = 1;")"
 check_error E11 "even an administrator cannot DELETE recent audit_logs rows"  1644 "$(admin "DELETE FROM audit_logs WHERE audit_id = 1;")"
 check_error E12 "even an administrator cannot DELETE recent security_events"  1644 "$(admin "DELETE FROM security_events WHERE event_id = 1;")"

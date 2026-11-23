@@ -23,8 +23,10 @@ SET time_zone = '+00:00';
 -- ---------------------------------------------------------------------------
 -- 0. Definer account: owns audit routines and triggers, cannot log in.
 -- ---------------------------------------------------------------------------
-CREATE USER IF NOT EXISTS 'claimshield_audit_owner'@'localhost'
-    IDENTIFIED BY RANDOM PASSWORD ACCOUNT LOCK;
+-- The audit-owner account must be provisioned separately before installation.
+-- It must remain ACCOUNT LOCKED and use a strong, randomly generated password.
+-- The installation preflight verifies its existence and locked status.
+-- Never generate or rotate account credentials during schema installation.
 
 -- ---------------------------------------------------------------------------
 -- 1. Business audit history
