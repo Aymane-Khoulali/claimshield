@@ -11,5 +11,10 @@
         <testsuite name="ClaimShield Security Tests">
             <directory>tests/Security</directory>
         </testsuite>
+
+        <!-- MySQL tests: skipped unless disposable-database credentials are set (see docs/php-audit-integration.md). -->
+        <testsuite name="ClaimShield Integration Tests">
+            <directory>tests/Integration</directory>
+        </testsuite>
     </testsuites>
 </phpunit>

@@ -1,0 +1,211 @@
+== PHPUnit with disposable MySQL 8.4.6 database claimshield_phase3_test: 2026-11-29 22:03:49 UTC
+PHPUnit 13.4.6 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: /home/claude/work/claimshield/phpunit.xml
+
+...............................................................  63 / 147 ( 42%)
+............................................................... 126 / 147 ( 85%)
+................SSSSS                                           147 / 147 (100%)
+
+Time: 00:19.778, Memory: 22.00 MB
+
+Audit Attribution (ClaimShield\Tests\Integration\Audit\AuditAttribution)
+ ✔ Bound session user is the trusted actor of a business change
+ ✔ Critical write guard refuses when no user is bound
+ ✔ Critical write guard detects a context cleared behind its back
+
+Audit Context (ClaimShield\Tests\Unit\Audit\AuditContext)
+ ✔ Begin request always clears stale context first
+ ✔ Binding before begin request is refused
+ ✔ Only a validated integer user can be bound with data set "string id from request input"
+ ✔ Only a validated integer user can be bound with data set "zero"
+ ✔ Only a validated integer user can be bound with data set "negative"
+ ✔ Only a validated integer user can be bound with data set "missing id"
+ ✔ Critical writes are refused without attribution
+ ✔ Critical writes are refused when the connection lost the context
+ ✔ Null context fails closed for critical writes
+ ✔ Request scope opens one connection and clears on close
+
+Audit Context Isolation (ClaimShield\Tests\Integration\Audit\AuditContextIsolation)
+ ✔ Consecutive requests on the same connection are isolated
+ ✔ Request scope clears the connection after an exception
+
+Authentication Security (ClaimShield\Tests\Security\AuthenticationSecurity)
+ ✔ Password is securely hashed
+ ✔ Same password produces different hashes
+ ✔ Logout invalidates authenticated session
+ ✔ Customer cannot spoof manager role
+
+Authentication Service (ClaimShield\Tests\Unit\AuthenticationService)
+ ✔ Valid credentials create authenticated session
+ ✔ Incorrect password is rejected
+ ✔ Unknown email is rejected
+ ✔ Disabled account is rejected
+ ✔ Invalid role is rejected
+ ✔ Failed login clears previous authentication
+ ✔ Empty credentials clear previous authentication
+ ✔ Disabled account invalidates existing session
+ ✔ Changed role invalidates existing session
+ ✔ Deleted account invalidates existing session
+
+Authorization Security (ClaimShield\Tests\Security\AuthorizationSecurity)
+ ✔ Customer cannot access manager operations
+ ✔ Administrator cannot access manager operations
+ ✔ Adjuster cannot access manager operations
+
+Controller Audit Events (ClaimShield\Tests\Security\Audit\ControllerAuditEvents)
+ ✔ Invalid csrf on login records csrf failure only
+ ✔ Wrong password records generic login failure
+ ✔ Missing credentials still record a failure
+ ✔ Successful login records success then binds the validated user
+ ✔ Logout records the user then clears context before the session ends
+ ✔ Logout without session records unauthenticated access
+ ✔ Logout csrf failure is attributed to the session user
+ ✔ Dashboard without session records unauthenticated access and keeps 401
+ ✔ Role denial records access denied without changing the decision
+
+Csrf Token (ClaimShield\Tests\Unit\CsrfToken)
+ ✔ Generate creates valid token
+ ✔ Generate reuses existing token
+ ✔ Missing and invalid tokens are rejected
+ ✔ Different well formed token is rejected
+ ✔ Rotation invalidates previous token
+ ✔ Validation fails after session destruction
+ ✔ Corrupted session token is replaced
+
+Dashboard Controller (ClaimShield\Tests\Unit\DashboardController)
+ ✔ Unauthenticated user is rejected
+ ✔ Authenticated customer can view dashboard
+ ✔ Authenticated manager can view dashboard
+ ✔ Disabled account loses dashboard access
+
+Env (ClaimShield\Tests\Unit\Env)
+ ✔ Returns default when variable is missing
+ ✔ Throws exception when required variable is missing
+ ✔ Reads environment variable
+
+Login Controller (ClaimShield\Tests\Unit\LoginController)
+ ✔ Login page contains csrf protected form
+ ✔ Missing csrf token is rejected
+ ✔ Invalid credentials show generic error
+ ✔ Successful login creates authenticated session
+ ✔ Malformed input does not authenticate
+
+Logout Controller (ClaimShield\Tests\Unit\LogoutController)
+ ✔ Missing csrf token is rejected
+ ✔ Invalid csrf token preserves session
+ ✔ Unauthenticated user cannot logout
+ ✔ Valid logout destroys authenticated session
+
+Monitoring Access (ClaimShield\Tests\Security\Audit\MonitoringAccess)
+ ✔ Non administrators are denied and the monitor connection is never opened with data set "customer"
+ ✔ Non administrators are denied and the monitor connection is never opened with data set "adjuster"
+ ✔ Non administrators are denied and the monitor connection is never opened with data set "manager"
+ ✔ Anonymous request is denied without opening the monitor connection
+ ✔ Administrator read is audited and redacted
+ ✔ Dashboard fails closed when the view cannot be audited
+ ✔ Dashboard fails closed when the monitor database is unavailable
+ ✔ Invalid filter returns 403 to non administrators and 400 to administrators
+
+Monitoring Privilege (ClaimShield\Tests\Integration\Audit\MonitoringPrivilege)
+ ✔ Shared application account cannot read the dashboard or the audit tables
+ ✔ Monitor account is limited to the dashboard view
+ ✔ Monitor repository reads recent events without sensitive columns
+
+My Sql Authentication (ClaimShield\Tests\Integration\MySqlAuthentication)
+ ↩ Valid customer login
+ ↩ Wrong password is rejected
+ ↩ Disabled account is rejected
+ ↩ Account without active role is rejected
+ ↩ Restricted database account cannot read claims
+
+My Sql User Repository (ClaimShield\Tests\Unit\MySqlUserRepository)
+ ✔ Find by email returns active role
+ ✔ Find by id returns correct user
+ ✔ Unknown email returns null
+ ✔ Invalid user id returns null
+ ✔ User without active role returns null
+ ✔ Revoked role is not accepted
+ ✔ Disabled user status is returned
+ ✔ Multiple active roles fail closed
+ ✔ Sql injection input cannot bypass lookup
+
+Recorders (ClaimShield\Tests\Unit\Audit\Recorders)
+ ✔ Recorder refuses to write inside a transaction
+ ✔ Strict recorder failure never exposes the identifier
+ ✔ Fail open recorder continues with a sanitized log line
+ ✔ Fail open recorder does not hide programming errors
+
+Redaction (ClaimShield\Tests\Integration\Audit\Redaction)
+ ✔ Login failure stores only a hash and a clean path
+ ✔ Safe details arrive and no password hash leaks into the audit trail
+
+Request Context (ClaimShield\Tests\Unit\Audit\RequestContext)
+ ✔ Query string and fragment are never kept
+ ✔ Only validated remote addr is trusted
+ ✔ Unknown methods and malformed paths are dropped
+ ✔ User agent is capped and stripped of control characters
+ ✔ Each request gets a fresh random id
+
+Role Middleware (ClaimShield\Tests\Unit\RoleMiddleware)
+ ✔ Anonymous visitor is unauthenticated
+ ✔ Customer can access customer role
+ ✔ Customer cannot access manager role
+ ✔ Manager can access manager but not administrator role
+ ✔ Invalid session role is always rejected
+ ✔ Valid session role cannot access unrelated role
+
+Router (ClaimShield\Tests\Unit\Router)
+ ✔ Get route dispatches
+ ✔ Post route dispatches
+ ✔ Query string does not change route matching
+ ✔ Unknown route returns 404
+ ✔ Unsupported method on known route returns 405
+ ✔ Invalid request uri returns 400
+ ✔ Duplicate route registration is rejected
+ ✔ Unsupported route registration is rejected
+ ✔ Relative route path is rejected
+
+Security Event (ClaimShield\Tests\Unit\Audit\SecurityEvent)
+ ✔ Login failure uses the generic v 1 reason
+ ✔ Access denied carries resource and reason
+ ✔ Database only and lockout events cannot be built
+ ✔ Unknown resource type is rejected
+ ✔ Reason codes must be upper snake case
+ ✔ Sensitive or malformed details are refused with data set "password key"
+ ✔ Sensitive or malformed details are refused with data set "csrf key"
+ ✔ Sensitive or malformed details are refused with data set "session key"
+ ✔ Sensitive or malformed details are refused with data set "email key"
+ ✔ Sensitive or malformed details are refused with data set "nested value"
+ ✔ Sensitive or malformed details are refused with data set "non snake key"
+ ✔ Sensitive or malformed details are refused with data set "long value"
+ ✔ Safe details are kept
+
+Security Event Filter (ClaimShield\Tests\Unit\Audit\SecurityEventFilter)
+ ✔ Defaults to the last seven days
+ ✔ Valid filters are accepted
+ ✔ Invalid filters are rejected with data set "sql in severity"
+ ✔ Invalid filters are rejected with data set "lowercase severity"
+ ✔ Invalid filters are rejected with data set "unknown event type"
+ ✔ Invalid filters are rejected with data set "bad date"
+ ✔ Invalid filters are rejected with data set "date with time"
+ ✔ Invalid filters are rejected with data set "reversed period"
+ ✔ Invalid filters are rejected with data set "period too long"
+ ✔ Invalid filters are rejected with data set "limit too big"
+ ✔ Invalid filters are rejected with data set "negative page"
+ ✔ Invalid filters are rejected with data set "array injection"
+
+Security Event Persistence (ClaimShield\Tests\Integration\Audit\SecurityEventPersistence)
+ ✔ Denied action is persisted after rollback and data is unchanged
+ ✔ Strict recorder fails and fail open recorder continues when the procedure is unavailable
+
+Session Manager (ClaimShield\Tests\Unit\SessionManager)
+ ✔ Session starts with secure configuration
+ ✔ Starting an active session is safe
+ ✔ Https requires secure cookie
+ ✔ Regeneration changes session id and preserves data
+ ✔ Destroy clears session and deactivates it
+
+OK, but some tests were skipped!
+Tests: 147, Assertions: 382, Skipped: 5.

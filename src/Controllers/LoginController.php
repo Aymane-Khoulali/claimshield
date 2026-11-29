@@ -4,14 +4,34 @@ declare(strict_types=1);
 
 namespace ClaimShield\Controllers;
 
+use ClaimShield\Audit\AuditContextInterface;
+use ClaimShield\Audit\NullAuditContext;
+use ClaimShield\Audit\NullSecurityEventRecorder;
+use ClaimShield\Audit\RequestContext;
+use ClaimShield\Audit\SecurityEvent;
+use ClaimShield\Audit\SecurityEventRecorderInterface;
 use ClaimShield\Security\CsrfToken;
 use ClaimShield\Services\AuthenticationService;
 
 final class LoginController
 {
+    private readonly SecurityEventRecorderInterface $events;
+    private readonly RequestContext $request;
+    private readonly AuditContextInterface $auditContext;
+
+    /**
+     * Audit dependencies are optional so existing tests keep working;
+     * public/index.php always provides the real ones (fail-open telemetry).
+     */
     public function __construct(
-        private readonly AuthenticationService $auth
+        private readonly AuthenticationService $auth,
+        ?SecurityEventRecorderInterface $events = null,
+        ?RequestContext $request = null,
+        ?AuditContextInterface $auditContext = null
     ) {
+        $this->events = $events ?? new NullSecurityEventRecorder();
+        $this->request = $request ?? RequestContext::forCli();
+        $this->auditContext = $auditContext ?? new NullAuditContext();
     }
 
     public function show(): void
@@ -27,6 +47,9 @@ final class LoginController
     public function submit(array $input): void
     {
         if (!CsrfToken::validate($input['csrf_token'] ?? null)) {
+            // I3: anonymous CSRF failure (no credentials are recorded).
+            $this->events->record(SecurityEvent::csrfFailure(null), $this->request);
+
             http_response_code(403);
             header('Content-Type: text/plain; charset=UTF-8');
             echo '403 Forbidden';
@@ -37,16 +60,30 @@ final class LoginController
         $password = $input['password'] ?? null;
 
         if (!is_string($email) || !is_string($password)) {
+            // I4: generic failure; the identifier is hashed by the database, never logged by PHP.
+            $this->events->record(
+                SecurityEvent::loginFailure(is_string($email) ? $email : null),
+                $this->request
+            );
             $this->render('Invalid email or password.');
             return;
         }
 
         if (!$this->auth->login($email, $password)) {
+            $this->events->record(SecurityEvent::loginFailure($email), $this->request);
             $this->render('Invalid email or password.');
             return;
         }
 
         CsrfToken::rotate();
+
+        // I5: the session is now validated; record the success and bind the actor.
+        $user = $this->auth->currentUser();
+
+        if ($user !== null) {
+            $this->events->record(SecurityEvent::loginSuccess($user['id'], $email), $this->request);
+            $this->auditContext->bindAuthenticatedUser($user);
+        }
 
         header('Location: /dashboard', true, 303);
     }
