@@ -1,14 +1,14 @@
-== PHPUnit with disposable MySQL 8.4.6 database claimshield_phase3_test: 2026-11-29 22:03:49 UTC
+== PHPUnit with disposable MySQL 8.4.6 database claimshield_phase3_test: 2026-12-04 19:28:08 UTC
 PHPUnit 13.4.6 by Sebastian Bergmann and contributors.
 
 Runtime:       PHP 8.4.28
 Configuration: /home/claude/work/claimshield/phpunit.xml
 
-...............................................................  63 / 147 ( 42%)
-............................................................... 126 / 147 ( 85%)
-................SSSSS                                           147 / 147 (100%)
+...............................................................  63 / 153 ( 41%)
+............................................................... 126 / 153 ( 82%)
+......................SSSSS                                     153 / 153 (100%)
 
-Time: 00:19.778, Memory: 22.00 MB
+Time: 00:20.478, Memory: 22.00 MB
 
 Audit Attribution (ClaimShield\Tests\Integration\Audit\AuditAttribution)
  ✔ Bound session user is the trusted actor of a business change
@@ -30,6 +30,14 @@ Audit Context (ClaimShield\Tests\Unit\Audit\AuditContext)
 Audit Context Isolation (ClaimShield\Tests\Integration\Audit\AuditContextIsolation)
  ✔ Consecutive requests on the same connection are isolated
  ✔ Request scope clears the connection after an exception
+ ✔ Connection with unclearable stale context is never published
+
+Audit Request Scope Initialization (ClaimShield\Tests\Unit\Audit\AuditRequestScopeInitialization)
+ ✔ First initialization failure propagates
+ ✔ Connection is not returned as initialized after a failure
+ ✔ Subsequent calls cannot bypass begin request even if the outage is transient
+ ✔ No stale actor context can be reused
+ ✔ Successful initialization still publishes the cleared connection
 
 Authentication Security (ClaimShield\Tests\Security\AuthenticationSecurity)
  ✔ Password is securely hashed
@@ -208,4 +216,4 @@ Session Manager (ClaimShield\Tests\Unit\SessionManager)
  ✔ Destroy clears session and deactivates it
 
 OK, but some tests were skipped!
-Tests: 147, Assertions: 382, Skipped: 5.
+Tests: 153, Assertions: 413, Skipped: 5.

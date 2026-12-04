@@ -1,4 +1,4 @@
-== HTTP audit smoke test: 2026-11-29 22:03:42 UTC against http://127.0.0.1:8099
+== HTTP audit smoke test: 2026-12-04 19:28:51 UTC against http://127.0.0.1:8099
 PASS  H01 anonymous GET /dashboard (401)
 PASS  H02 anonymous GET /admin/security-events (401)
 PASS  H03 POST /login with forged CSRF token (403)
@@ -17,18 +17,18 @@ PASS  H13 POST /logout admin (303)
 +----------+---------------------------+----------+---------+---------+----------+--------------------+--------------------+-------------+------------------------+------------+
 | event_id | event_type                | severity | outcome | user_id | role     | resource_type      | reason_code        | http_status | request_path           | identifier |
 +----------+---------------------------+----------+---------+---------+----------+--------------------+--------------------+-------------+------------------------+------------+
-|       22 | UNAUTHENTICATED_ACCESS    | WARNING  | DENIED  |    NULL | NULL     | page               | NOT_AUTHENTICATED  |         401 | /dashboard             |            |
-|       23 | UNAUTHENTICATED_ACCESS    | WARNING  | DENIED  |    NULL | NULL     | security_dashboard | NOT_AUTHENTICATED  |         401 | /admin/security-events |            |
-|       24 | CSRF_VALIDATION_FAILED    | HIGH     | BLOCKED |    NULL | NULL     | NULL               | CSRF_TOKEN_INVALID |         403 | /login                 |            |
-|       25 | LOGIN_FAILURE             | WARNING  | FAILURE |    NULL | NULL     | NULL               | AUTH_FAILED        |         200 | /login                 | sha256     |
-|       26 | LOGIN_SUCCESS             | INFO     | SUCCESS |      11 | CUSTOMER | NULL               | NULL               |         303 | /login                 | sha256     |
-|       27 | ACCESS_DENIED             | WARNING  | DENIED  |      11 | CUSTOMER | security_dashboard | ROLE_NOT_PERMITTED |         403 | /admin/security-events |            |
-|       28 | ACCESS_DENIED             | WARNING  | DENIED  |      11 | CUSTOMER | security_dashboard | ROLE_NOT_PERMITTED |         403 | /admin/security-events |            |
-|       29 | LOGOUT                    | INFO     | SUCCESS |      11 | CUSTOMER | NULL               | NULL               |         303 | /logout                |            |
-|       30 | LOGIN_SUCCESS             | INFO     | SUCCESS |      41 | ADMIN    | NULL               | NULL               |         303 | /login                 | sha256     |
-|       31 | SECURITY_DASHBOARD_VIEWED | INFO     | SUCCESS |      41 | ADMIN    | security_dashboard | NULL               |         200 | /admin/security-events |            |
-|       32 | SECURITY_DASHBOARD_VIEWED | INFO     | SUCCESS |      41 | ADMIN    | security_dashboard | NULL               |         200 | /admin/security-events |            |
-|       33 | LOGOUT                    | INFO     | SUCCESS |      41 | ADMIN    | NULL               | NULL               |         303 | /logout                |            |
+|       15 | UNAUTHENTICATED_ACCESS    | WARNING  | DENIED  |    NULL | NULL     | page               | NOT_AUTHENTICATED  |         401 | /dashboard             |            |
+|       16 | UNAUTHENTICATED_ACCESS    | WARNING  | DENIED  |    NULL | NULL     | security_dashboard | NOT_AUTHENTICATED  |         401 | /admin/security-events |            |
+|       17 | CSRF_VALIDATION_FAILED    | HIGH     | BLOCKED |    NULL | NULL     | NULL               | CSRF_TOKEN_INVALID |         403 | /login                 |            |
+|       18 | LOGIN_FAILURE             | WARNING  | FAILURE |    NULL | NULL     | NULL               | AUTH_FAILED        |         200 | /login                 | sha256     |
+|       19 | LOGIN_SUCCESS             | INFO     | SUCCESS |      11 | CUSTOMER | NULL               | NULL               |         303 | /login                 | sha256     |
+|       20 | ACCESS_DENIED             | WARNING  | DENIED  |      11 | CUSTOMER | security_dashboard | ROLE_NOT_PERMITTED |         403 | /admin/security-events |            |
+|       21 | ACCESS_DENIED             | WARNING  | DENIED  |      11 | CUSTOMER | security_dashboard | ROLE_NOT_PERMITTED |         403 | /admin/security-events |            |
+|       22 | LOGOUT                    | INFO     | SUCCESS |      11 | CUSTOMER | NULL               | NULL               |         303 | /logout                |            |
+|       23 | LOGIN_SUCCESS             | INFO     | SUCCESS |      41 | ADMIN    | NULL               | NULL               |         303 | /login                 | sha256     |
+|       24 | SECURITY_DASHBOARD_VIEWED | INFO     | SUCCESS |      41 | ADMIN    | security_dashboard | NULL               |         200 | /admin/security-events |            |
+|       25 | SECURITY_DASHBOARD_VIEWED | INFO     | SUCCESS |      41 | ADMIN    | security_dashboard | NULL               |         200 | /admin/security-events |            |
+|       26 | LOGOUT                    | INFO     | SUCCESS |      41 | ADMIN    | NULL               | NULL               |         303 | /logout                |            |
 +----------+---------------------------+----------+---------+---------+----------+--------------------+--------------------+-------------+------------------------+------------+
 PASS  H14 expected security event sequence (UNAUTHENTICATED_ACCESS UNAUTHENTICATED_ACCESS CSRF_VALIDATION_FAILED LOGIN_FAILURE LOGIN_SUCCESS ACCESS_DENIED ACCESS_DENIED LOGOUT LOGIN_SUCCESS SECURITY_DASHBOARD_VIEWED SECURITY_DASHBOARD_VIEWED LOGOUT)
 PASS  H15 raw e-mail stored nowhere (0)

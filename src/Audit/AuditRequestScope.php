@@ -28,6 +28,7 @@ final class AuditRequestScope
     private ?AuditContextInterface $auditContext = null;
     private ?AuthenticationService $auth = null;
     private bool $closed = false;
+    private ?AuditContextException $initializationFailure = null;
 
     /** @var Closure(): PDO */
     private readonly Closure $connect;
@@ -48,24 +49,58 @@ final class AuditRequestScope
     }
 
     /** The single business connection for this request (opened on first use). */
+    /**
+     * Atomic initialization: the connection is published (cached and returned) only
+     * AFTER beginRequest() cleared its audit context. If initialization fails, the
+     * connection is discarded, the scope is marked failed, and every later call in
+     * this request throws, so no caller can obtain an uncleared connection by retrying.
+     *
+     * @throws AuditContextException
+     */
     public function pdo(): PDO
     {
-        if ($this->pdo === null) {
-            $this->pdo = ($this->connect)();
-            $this->auditContext = new MySqlAuditContext($this->pdo);
-            // Fail closed: if stale context cannot be cleared, no business operation runs.
-            $this->auditContext->beginRequest($this->request);
-            register_shutdown_function([$this, 'close']);
+        if ($this->pdo !== null) {
+            return $this->pdo;
         }
+
+        if ($this->initializationFailure !== null) {
+            throw new AuditContextException(
+                'Audit context initialization failed earlier in this request: connection unavailable.',
+                0,
+                $this->initializationFailure
+            );
+        }
+
+        $connection = null;
+
+        try {
+            $connection = ($this->connect)();
+            $context = new MySqlAuditContext($connection);
+            // Fail closed: if stale context cannot be cleared, no business operation runs.
+            $context->beginRequest($this->request);
+        } catch (\Throwable $failure) {
+            $connection = null;          // never cached, never returned
+            $this->initializationFailure = $failure instanceof AuditContextException
+                ? $failure
+                : new AuditContextException('Audit context could not be initialized.', 0, $failure);
+
+            throw $this->initializationFailure;
+        }
+
+        // Published only now that the context is known to be clean.
+        $this->auditContext = $context;
+        $this->pdo = $connection;
+        register_shutdown_function([$this, 'close']);
 
         return $this->pdo;
     }
 
+    /** @throws AuditContextException if the connection could not be initialized */
     public function auditContext(): AuditContextInterface
     {
         $this->pdo();
 
-        return $this->auditContext;
+        return $this->auditContext ?? throw new AuditContextException('Audit context unavailable.');
     }
 
     /**

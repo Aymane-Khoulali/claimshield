@@ -1,4 +1,4 @@
-== ClaimShield audit test run: 2026-11-29 22:02:47 UTC
+== ClaimShield audit test run: 2026-12-04 19:28:52 UTC
 == Server: 8.4.6  Database: claimshield_audit_test
 
 -- Setup (Asaad's Phase 2A schema + seeds, then the audit layer)
@@ -91,7 +91,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------+----------+------------+----------------------------+----------------------------+
 | account              | failures | source_ips | first_failure_utc          | last_failure_utc           |
 +----------------------+----------+------------+----------------------------+----------------------------+
-| unknown:bf77e5c06257 |        6 |          1 | 2026-11-29 22:02:48.886261 | 2026-11-29 22:02:49.002416 |
+| unknown:bf77e5c06257 |        6 |          1 | 2026-12-04 19:28:54.065424 | 2026-12-04 19:28:54.231900 |
 +----------------------+----------+------------+----------------------------+----------------------------+
 +--------------------------------------------------------+
 | section                                                |
@@ -101,7 +101,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +------------+-------------------+----------+----------------------------+----------------------------+
 | source_ip  | accounts_targeted | failures | first_failure_utc          | last_failure_utc           |
 +------------+-------------------+----------+----------------------------+----------------------------+
-| 10.66.0.66 |                 3 |        8 | 2026-11-29 22:02:48.886261 | 2026-11-29 22:02:49.071791 |
+| 10.66.0.66 |                 3 |        8 | 2026-12-04 19:28:54.065424 | 2026-12-04 19:28:54.331970 |
 +------------+-------------------+----------+----------------------------+----------------------------+
 +-------------------------------------------------------------------------+
 | section                                                                 |
@@ -111,7 +111,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------+----------------------------+---------+----------------+------------+-----------------+-------------+
 | event_id | success_utc                | user_id | user_role_code | source_ip  | failures_before | failure_ips |
 +----------+----------------------------+---------+----------------+------------+-----------------+-------------+
-|       18 | 2026-11-29 22:02:49.025321 |      11 | CUSTOMER       | 10.66.0.66 |               6 |           1 |
+|       18 | 2026-12-04 19:28:54.264732 |      11 | CUSTOMER       | 10.66.0.66 |               6 |           1 |
 +----------+----------------------------+---------+----------------+------------+-----------------+-------------+
 +--------------------------------+
 | section                        |
@@ -126,7 +126,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +---------+----------------+---------+---------------------------------------+----------------+---------------------------------+----------------------------+----------------------------+
 | user_id | user_role_code | denials | event_types                           | resource_types | reasons                         | first_utc                  | last_utc                   |
 +---------+----------------+---------+---------------------------------------+----------------+---------------------------------+----------------------------+----------------------------+
-|      21 | ADJUSTER       |       4 | ACCESS_DENIED,INVALID_WORKFLOW_ACTION | claim          | NOT_ASSIGNED,ROLE_CANNOT_DECIDE | 2026-11-29 22:02:49.163643 | 2026-11-29 22:02:49.324736 |
+|      21 | ADJUSTER       |       4 | ACCESS_DENIED,INVALID_WORKFLOW_ACTION | claim          | NOT_ASSIGNED,ROLE_CANNOT_DECIDE | 2026-12-04 19:28:54.462299 | 2026-12-04 19:28:54.680532 |
 +---------+----------------+---------+---------------------------------------+----------------+---------------------------------+----------------------------+----------------------------+
 +------------------------------------------------------+
 | section                                              |
@@ -136,7 +136,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+---------+---------------+----------+---------------+-------------+--------------------+--------------+------------+
 | occurred_at                | user_id | event_type    | severity | resource_type | resource_id | reason_code        | request_path | source_ip  |
 +----------------------------+---------+---------------+----------+---------------+-------------+--------------------+--------------+------------+
-| 2026-11-29 22:02:49.136345 |      41 | ACCESS_DENIED | HIGH     | claim         |         302 | ROLE_NOT_PERMITTED | /claims/302  | 10.10.0.41 |
+| 2026-12-04 19:28:54.428271 |      41 | ACCESS_DENIED | HIGH     | claim         |         302 | ROLE_NOT_PERMITTED | /claims/302  | 10.10.0.41 |
 +----------------------------+---------+---------------+----------+---------------+-------------+--------------------+--------------+------------+
 +------------------------------------------------------+
 | section                                              |
@@ -146,9 +146,9 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+---------+---------------+-------------+--------------+--------------+------------+
 | occurred_at                | user_id | resource_type | resource_id | reason_code  | request_path | source_ip  |
 +----------------------------+---------+---------------+-------------+--------------+--------------+------------+
-| 2026-11-29 22:02:49.209035 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
-| 2026-11-29 22:02:49.186277 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
-| 2026-11-29 22:02:49.163643 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
+| 2026-12-04 19:28:54.531513 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
+| 2026-12-04 19:28:54.497404 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
+| 2026-12-04 19:28:54.462299 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
 +----------------------------+---------+---------------+-------------+--------------+--------------+------------+
 +-------------------------------------------------+
 | section                                         |
@@ -163,9 +163,9 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------+
 | occurred_at                | event_type    | severity | changed_by | changed_by_role | target_user_id | role_code | context_status | db_account                |
 +----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------+
-| 2026-11-29 22:02:48.652885 | ROLE_REVOKED  | HIGH     |         41 | ADMIN           |             61 | ADJUSTER  | TRUSTED        | claimshield_app@localhost |
-| 2026-11-29 22:02:48.621963 | ROLE_ASSIGNED | CRITICAL |         41 | ADMIN           |             62 | ADMIN     | TRUSTED        | claimshield_app@localhost |
-| 2026-11-29 22:02:48.582291 | ROLE_ASSIGNED | HIGH     |         41 | ADMIN           |             61 | ADJUSTER  | TRUSTED        | claimshield_app@localhost |
+| 2026-12-04 19:28:53.745763 | ROLE_REVOKED  | HIGH     |         41 | ADMIN           |             61 | ADJUSTER  | TRUSTED        | claimshield_app@localhost |
+| 2026-12-04 19:28:53.702718 | ROLE_ASSIGNED | CRITICAL |         41 | ADMIN           |             62 | ADMIN     | TRUSTED        | claimshield_app@localhost |
+| 2026-12-04 19:28:53.641342 | ROLE_ASSIGNED | HIGH     |         41 | ADMIN           |             61 | ADJUSTER  | TRUSTED        | claimshield_app@localhost |
 +----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------+
 +-----------------------------------+
 | section                           |
@@ -175,7 +175,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------------------+
 | occurred_at                | event_type    | severity | changed_by | actor_role_code | target_user_id | role_code | context_status | reasons                               |
 +----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------------------+
-| 2026-11-29 22:02:48.621963 | ROLE_ASSIGNED | CRITICAL |         41 | ADMIN           |             62 | ADMIN     | TRUSTED        | administrator role or self-assignment |
+| 2026-12-04 19:28:53.702718 | ROLE_ASSIGNED | CRITICAL |         41 | ADMIN           |             62 | ADMIN     | TRUSTED        | administrator role or self-assignment |
 +----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------------------+
 +-----------------------------------------+
 | section                                 |
@@ -185,8 +185,8 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+------------------------+----------------+------------+-----------------+------------+------------+----------------+------+
 | occurred_at                | event_type             | target_user_id | changed_by | actor_role_code | old_status | new_status | context_status | flag |
 +----------------------------+------------------------+----------------+------------+-----------------+------------+------------+----------------+------+
-| 2026-11-29 22:02:48.685758 | ACCOUNT_STATUS_CHANGED |             22 |         41 | ADMIN           | active     | locked     | TRUSTED        | NULL |
-| 2026-11-29 22:02:48.509026 | PASSWORD_CHANGED       |             11 |         11 | CUSTOMER        | NULL       | NULL       | TRUSTED        | NULL |
+| 2026-12-04 19:28:53.794586 | ACCOUNT_STATUS_CHANGED |             22 |         41 | ADMIN           | active     | locked     | TRUSTED        | NULL |
+| 2026-12-04 19:28:53.533824 | PASSWORD_CHANGED       |             11 |         11 | CUSTOMER        | NULL       | NULL       | TRUSTED        | NULL |
 +----------------------------+------------------------+----------------+------------+-----------------+------------+------------+----------------+------+
 +----------------------------------------------+
 | section                                      |
@@ -201,8 +201,8 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+----------+----------+-----------------+----------+----------------+--------------------+
 | occurred_at                | claim_id | assessor | actor_role_code | decision | claimed_amount | recommended_amount |
 +----------------------------+----------+----------+-----------------+----------+----------------+--------------------+
-| 2026-11-29 22:02:48.437891 |      302 |       21 | ADJUSTER        | NULL     |        2500.00 |           60000.00 |
-| 2026-11-29 22:02:48.406614 |      302 |       21 | ADJUSTER        | APPROVE  |        2500.00 |           45000.00 |
+| 2026-12-04 19:28:53.443645 |      302 |       21 | ADJUSTER        | NULL     |        2500.00 |           60000.00 |
+| 2026-12-04 19:28:53.394860 |      302 |       21 | ADJUSTER        | APPROVE  |        2500.00 |           45000.00 |
 +----------------------------+----------+----------+-----------------+----------+----------------+--------------------+
 +----------------------------------------------------------------+
 | section                                                        |
@@ -212,7 +212,7 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+----------+---------------+-----------------+----------------+----------------+--------------+------------+
 | occurred_at                | claim_id | actor_user_id | actor_role_code | context_status | db_account     | old_status   | new_status |
 +----------------------------+----------+---------------+-----------------+----------------+----------------+--------------+------------+
-| 2026-11-29 22:02:48.793190 |      302 |          NULL | NULL            | UNTRUSTED      | root@localhost | UNDER_REVIEW | APPROVED   |
+| 2026-12-04 19:28:53.945995 |      302 |          NULL | NULL            | UNTRUSTED      | root@localhost | UNDER_REVIEW | APPROVED   |
 +----------------------------+----------+---------------+-----------------+----------------+----------------+--------------+------------+
 +----------------------------------------------+
 | section                                      |
@@ -222,8 +222,8 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+---------------------+---------------+-------------+-------------------+---------------+-----------------+----------------+---------------------------+------------------------+
 | occurred_at                | event_type          | resource_type | resource_id | table_name        | actor_user_id | actor_role_code | context_status | db_account                | changed_fields         |
 +----------------------------+---------------------+---------------+-------------+-------------------+---------------+-----------------+----------------+---------------------------+------------------------+
-| 2026-11-29 22:02:48.780048 | RECORD_HARD_DELETED | document      |         803 | claim_documents   |            31 | MANAGER         | TRUSTED        | claimshield_app@localhost | NULL                   |
-| 2026-11-29 22:02:48.437891 | ASSESSMENT_MODIFIED | assessment    |         605 | claim_assessments |            21 | ADJUSTER        | TRUSTED        | claimshield_app@localhost | ["recommended_amount"] |
+| 2026-12-04 19:28:53.926263 | RECORD_HARD_DELETED | document      |         803 | claim_documents   |            31 | MANAGER         | TRUSTED        | claimshield_app@localhost | NULL                   |
+| 2026-12-04 19:28:53.443645 | ASSESSMENT_MODIFIED | assessment    |         605 | claim_assessments |            21 | ADJUSTER        | TRUSTED        | claimshield_app@localhost | ["recommended_amount"] |
 +----------------------------+---------------------+---------------+-------------+-------------------+---------------+-----------------+----------------+---------------------------+------------------------+
 +--------------------------------------------------------------------------+
 | section                                                                  |
@@ -238,9 +238,9 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+----------------+---------------------------+-----------------------+----------------------+------------+-----------+----------+
 | occurred_at                | context_status | db_account                | claimed_actor_user_id | event_type           | table_name | record_id | claim_id |
 +----------------------------+----------------+---------------------------+-----------------------+----------------------+------------+-----------+----------+
-| 2026-11-29 22:02:48.854810 | MISSING        | claimshield_app@localhost |                  NULL | CLAIM_UPDATED        | claims     |       301 |      301 |
-| 2026-11-29 22:02:48.824135 | INVALID        | claimshield_app@localhost |                   999 | CLAIM_UPDATED        | claims     |       301 |      301 |
-| 2026-11-29 22:02:48.793190 | UNTRUSTED      | root@localhost            |                    31 | CLAIM_STATUS_CHANGED | claims     |       302 |      302 |
+| 2026-12-04 19:28:54.024906 | MISSING        | claimshield_app@localhost |                  NULL | CLAIM_UPDATED        | claims     |       301 |      301 |
+| 2026-12-04 19:28:53.987066 | INVALID        | claimshield_app@localhost |                   999 | CLAIM_UPDATED        | claims     |       301 |      301 |
+| 2026-12-04 19:28:53.945995 | UNTRUSTED      | root@localhost            |                    31 | CLAIM_STATUS_CHANGED | claims     |       302 |      302 |
 +----------------------------+----------------+---------------------------+-----------------------+----------------------+------------+-----------+----------+
 +-------------------------------------------------------------+
 | section                                                     |
@@ -250,14 +250,14 @@ PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit r
 +----------------------------+---------------------------------+----------+---------+----------------+----------------+---------------+-------------+------------+
 | local_time                 | event_type                      | severity | user_id | user_role_code | target_user_id | resource_type | resource_id | source_ip  |
 +----------------------------+---------------------------------+----------+---------+----------------+----------------+---------------+-------------+------------+
-| 2026-11-29 23:02:49.136345 | ACCESS_DENIED                   | HIGH     |      41 | ADMIN          |           NULL | claim         |         302 | 10.10.0.41 |
-| 2026-11-29 23:02:48.793190 | DATA_CHANGE_WITHOUT_APP_CONTEXT | HIGH     |    NULL | NULL           |           NULL | NULL          |        NULL | NULL       |
-| 2026-11-29 23:02:48.780048 | RECORD_HARD_DELETED             | HIGH     |      31 | MANAGER        |           NULL | document      |         803 | NULL       |
-| 2026-11-29 23:02:48.685758 | ACCOUNT_STATUS_CHANGED          | HIGH     |      41 | ADMIN          |             22 | user          |          22 | NULL       |
-| 2026-11-29 23:02:48.652885 | ROLE_REVOKED                    | HIGH     |      41 | ADMIN          |             61 | role          |           2 | NULL       |
-| 2026-11-29 23:02:48.621963 | ROLE_ASSIGNED                   | CRITICAL |      41 | ADMIN          |             62 | role          |           4 | NULL       |
-| 2026-11-29 23:02:48.582291 | ROLE_ASSIGNED                   | HIGH     |      41 | ADMIN          |             61 | role          |           2 | NULL       |
-| 2026-11-29 23:02:48.437891 | ASSESSMENT_MODIFIED             | HIGH     |      21 | ADJUSTER       |           NULL | assessment    |         605 | NULL       |
+| 2026-12-04 20:28:54.428271 | ACCESS_DENIED                   | HIGH     |      41 | ADMIN          |           NULL | claim         |         302 | 10.10.0.41 |
+| 2026-12-04 20:28:53.945995 | DATA_CHANGE_WITHOUT_APP_CONTEXT | HIGH     |    NULL | NULL           |           NULL | NULL          |        NULL | NULL       |
+| 2026-12-04 20:28:53.926263 | RECORD_HARD_DELETED             | HIGH     |      31 | MANAGER        |           NULL | document      |         803 | NULL       |
+| 2026-12-04 20:28:53.794586 | ACCOUNT_STATUS_CHANGED          | HIGH     |      41 | ADMIN          |             22 | user          |          22 | NULL       |
+| 2026-12-04 20:28:53.745763 | ROLE_REVOKED                    | HIGH     |      41 | ADMIN          |             61 | role          |           2 | NULL       |
+| 2026-12-04 20:28:53.702718 | ROLE_ASSIGNED                   | CRITICAL |      41 | ADMIN          |             62 | role          |           4 | NULL       |
+| 2026-12-04 20:28:53.641342 | ROLE_ASSIGNED                   | HIGH     |      41 | ADMIN          |             61 | role          |           2 | NULL       |
+| 2026-12-04 20:28:53.443645 | ASSESSMENT_MODIFIED             | HIGH     |      21 | ADJUSTER       |           NULL | assessment    |         605 | NULL       |
 +----------------------------+---------------------------------+----------+---------+----------------+----------------+---------------+-------------+------------+
 +---------------------------------------------------------+
 | section                                                 |

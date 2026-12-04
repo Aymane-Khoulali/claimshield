@@ -3,7 +3,7 @@
 **Owner:** Heba · **Branch:** `feat/php-audit-integration` (based on `feat/phase3-application-integration`, PR #22)
 **Approved design:** Phase 3 proposal reviewed by Aymane on 2026-11-29 (decisions 1–8 below)
 **Database layer:** unchanged (Phase 2B `audit_schema.sql` / `audit_triggers.sql`); one additive grants file
-**Evidence:** `evidence/phase3/` — PHPUnit 147 tests (0 failures), HTTP smoke 15/15, SQL regression 67/67
+**Evidence:** `evidence/phase3/` — PHPUnit 153 tests (0 failures), HTTP smoke 15/15, SQL regression 67/67
 
 ---
 
@@ -60,7 +60,7 @@ The raw login identifier only travels to the stored procedure, which stores its 
 
 | Method | Purpose |
 |---|---|
-| `pdo()` | The single business connection. On first use: connect, `beginRequest()` (fail closed), register `close()` at shutdown |
+| `pdo()` | The single business connection. **Atomic initialization:** connect, `beginRequest()`, and only then cache and return the connection. If `beginRequest()` fails, the connection is discarded, the scope is marked failed and the exception propagates; every later accessor call in the request throws `AuditContextException` (no retry, no reconnection), so an uncleared connection can never be obtained. On success, `close()` is registered at shutdown |
 | `authentication()` | `AuthenticationService` on that PDO; binds the user if `currentUser()` validates the session |
 | `events()` / `strictEvents()` | Fail-open / strict recorders on that PDO |
 | `roleChecker($resourceType)` | `AuditedRoleMiddleware` around `RoleMiddleware` |
@@ -104,7 +104,7 @@ Cleanup paths are tested:
 
 An audit-context initialization failure **must stop critical writes**. Three layers guarantee it:
 
-1. **Initialization:** if `beginRequest()` cannot clear the context, `AuditRequestScope::pdo()` throws. The request ends with a 500 and no business code receives the connection.
+1. **Initialization:** if `beginRequest()` cannot clear the context, `AuditRequestScope::pdo()` throws and the connection is never cached. The scope stays failed for the rest of the request: even if another component catches the exception and calls `pdo()`, `auditContext()` or `authentication()` again, it gets the same `AuditContextException`, never the connection (regression tests in `AuditRequestScopeInitializationTest` and `AuditContextIsolationTest`).
 2. **Binding:** if `bindAuthenticatedUser()` fails, `AuditContextException` propagates, so the request never continues anonymously.
 3. **Per write:** claim services call `$auditContext->requireAttribution()` immediately before each mutation, inside the service, before `beginTransaction()`. It re-reads `@cs_audit_user_id` on the connection. If the user is missing, or different from the bound one (for example, cleared by another component), it throws and the write does not start.
 
@@ -128,7 +128,7 @@ try {
 
 | Path | Policy | Behaviour if the audit layer fails | Test |
 |---|---|---|---|
-| Context initialization / binding (I1, I2, I5 binding) | Fail closed | 500, no business code runs | `AuditContextTest`, `AuditAttributionTest` |
+| Context initialization / binding (I1, I2, I5 binding) | Fail closed (atomic, no retry within the request) | 500, no business code runs, connection never published | `AuditRequestScopeInitializationTest`, `AuditContextTest`, `AuditAttributionTest`, `AuditContextIsolationTest` |
 | Critical claim mutations (I8) | Fail closed | `requireAttribution()` throws, so there is no write | `AuditContextTest::testCriticalWritesAreRefused*`, `AuditAttributionTest::testCriticalWriteGuard*` |
 | Login / logout / CSRF / 401 / 403 telemetry (I3–I7) | Controlled fail-open | Request continues; one sanitized `error_log` line | `RecordersTest::testFailOpen*`, `SecurityEventPersistenceTest::testStrictRecorderFails…` |
 | Admin dashboard (I10) | Fail closed | 503, no events returned | `MonitoringAccessTest::testDashboardFailsClosed*` |
@@ -202,7 +202,7 @@ INVESTIGATOR_CNF=~/.claimshield-investigator.cnf bash scripts/http-audit-smoke.s
 ADMIN_CNF=~/.claimshield-admin.cnf APP_CNF=~/.claimshield-app.cnf bash database/audit/tests/run_audit_tests.sh
 ```
 
-### Test inventory (73 new tests)
+### Test inventory (79 new tests)
 
 | Suite | File | Covers |
 |---|---|---|
@@ -210,11 +210,12 @@ ADMIN_CNF=~/.claimshield-admin.cnf APP_CNF=~/.claimshield-app.cnf bash database/
 | Unit | `Audit/SecurityEventTest` | Mappings, generic `AUTH_FAILED`, no DB-only or lockout types, resource/reason validation, refused secret/PII detail keys |
 | Unit | `Audit/RecordersTest` | Refusal inside a transaction, sanitized failures, fail-open log line, programming errors not swallowed |
 | Unit | `Audit/AuditContextTest` | Clear-first, bind rules, `requireAttribution()` fail closed, one PDO per scope, cleanup after exception |
+| Unit | `Audit/AuditRequestScopeInitializationTest` | Review regression: first initialization fails and propagates; connection not returned; later calls cannot bypass `beginRequest()` even after a transient outage (no reconnection); no stale actor reachable through any accessor; success path still publishes a cleared connection |
 | Unit | `Audit/SecurityEventFilterTest` | Defaults, allow-lists, SQL-looking input rejected, date/period/paging limits |
 | Security | `Audit/ControllerAuditEventsTest` | Events produced by I3–I7, actor bound only after a valid login, context cleared on logout, decisions unchanged |
 | Security | `Audit/MonitoringAccessTest` | CUSTOMER/ADJUSTER/MANAGER/anonymous denied, **monitor connection never opened**, admin read audited and redacted, fail closed (audit or DB outage), sanitized logs |
 | Integration | `Audit/AuditAttributionTest` | Bound user = `TRUSTED` actor with role, request id and IP; guard refuses unbound or cleared context |
-| Integration | `Audit/AuditContextIsolationTest` | Same connection: user A → anonymous B (`MISSING`, never A) → user C; scope cleanup after an exception |
+| Integration | `Audit/AuditContextIsolationTest` | Same connection: user A → anonymous B (`MISSING`, never A) → user C; scope cleanup after an exception; **real MySQL failure** (stale actor on a connection where `sp_audit_clear_context` cannot run) is never published, even on retry |
 | Integration | `Audit/SecurityEventPersistenceTest` | Denied workflow: recording refused in the transaction, persisted after rollback, data unchanged; strict vs fail-open on a real outage |
 | Integration | `Audit/MonitoringPrivilegeTest` | `claimshield_app` cannot read view or tables (1142); monitor limited to the view (1142/1370); repository output has no sensitive columns |
 | Integration | `Audit/RedactionTest` | Only the SHA-256 of the normalized e-mail stored; path without query string; safe details kept; no password hash anywhere |
@@ -225,11 +226,11 @@ These tests do not duplicate Ghizlane's suite: they assert **audit events and co
 
 | File | Result |
 |---|---|
-| `phpunit-audit-integration.log` | 147 tests, 382 assertions, 0 failures: the 69 existing tests, 73 new audit tests, and the 5 tests of `MySqlAuthenticationTest`. The new Integration suite now picks these 5 up; they are skipped because they need their own fixture credentials |
+| `phpunit-audit-integration.log` | 153 tests, 413 assertions, 0 failures: the 69 existing tests, 79 new audit tests, and the 5 tests of `MySqlAuthenticationTest`. The new Integration suite now picks these 5 up; they are skipped because they need their own fixture credentials |
 | `http-audit-smoke.log` | 15/15 HTTP checks + the 12 security events produced, listed from the investigator view |
 | `audit-sql-regression.log` | Phase 2B SQL suite: 67 passed, 0 failed |
 
-Environment: PHP 8.4.28, PHPUnit 13.4.6, MySQL 8.4.6, disposable database `claimshield_phase3_test`, fictional seed data. In CI mode (no credentials): 147 tests, 0 failures, 17 skipped. No credentials or password hashes appear in the evidence.
+Environment: PHP 8.4.28, PHPUnit 13.4.6, MySQL 8.4.6, disposable database `claimshield_phase3_test`, fictional seed data. In CI mode (no credentials): 153 tests, 0 failures, 18 skipped. No credentials or password hashes appear in the evidence.
 
 ## 10. Not in this PR
 

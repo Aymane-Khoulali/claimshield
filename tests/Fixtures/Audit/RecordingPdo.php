@@ -16,6 +16,8 @@ final class RecordingPdo extends PDO
     /** @var list<string> */
     public array $statements = [];
     public mixed $contextValue = null;
+    /** Number of upcoming sp_audit_clear_context calls that must fail (simulated outage). */
+    public int $failClearCalls = 0;
 
     public function __construct()
     {
@@ -27,6 +29,11 @@ final class RecordingPdo extends PDO
         $this->statements[] = $statement;
 
         if (str_contains($statement, 'sp_audit_clear_context')) {
+            if ($this->failClearCalls > 0) {
+                $this->failClearCalls--;
+                throw new \PDOException('SQLSTATE[HY000]: simulated audit outage');
+            }
+
             $this->contextValue = null;
         }
 

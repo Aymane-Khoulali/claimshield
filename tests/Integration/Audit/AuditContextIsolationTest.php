@@ -56,6 +56,38 @@ final class AuditContextIsolationTest extends AuditIntegrationTestCase
         self::assertNull($this->app->query('SELECT @cs_audit_user_id')->fetchColumn());
     }
 
+    /**
+     * Regression (PR #24 review) on a real MySQL failure: the connection carries a stale actor
+     * and sp_audit_clear_context cannot run on it (no EXECUTE). The scope must never hand it out.
+     */
+    public function testConnectionWithUnclearableStaleContextIsNeverPublished(): void
+    {
+        $stale = self::connect('claimshield_monitor', 'CLAIMSHIELD_IT_MONITOR_PASSWORD');
+        $stale->exec('SET @cs_audit_user_id = 11');
+        $connects = 0;
+        $scope = new AuditRequestScope(RequestContext::forCli(), static function () use ($stale, &$connects): \PDO {
+            $connects++;
+
+            return $stale;
+        });
+
+        foreach (['first call', 'retry after the exception was caught'] as $attempt) {
+            try {
+                $scope->pdo();
+                self::fail("pdo() returned a connection on the {$attempt}.");
+            } catch (\ClaimShield\Audit\AuditContextException $exception) {
+                self::assertNotNull($exception->getPrevious(), 'The original failure is propagated.');
+            }
+        }
+
+        self::assertSame(1, $connects, 'No silent reconnection within the request.');
+        self::assertSame(11, (int) $stale->query('SELECT @cs_audit_user_id')->fetchColumn(),
+            'The stale actor is still on that connection, which is exactly why it must stay unreachable.');
+
+        $this->expectException(\ClaimShield\Audit\AuditContextException::class);
+        $scope->auditContext()->bindAuthenticatedUser(['id' => 31, 'role' => 'MANAGER']);
+    }
+
     /** @return array{0: int|null, 1: string} */
     private function actor(string $table, int $recordId): array
     {
