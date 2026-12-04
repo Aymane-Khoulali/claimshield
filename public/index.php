@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
-use ClaimShield\Config\Database;
+use ClaimShield\Audit\AuditRequestScope;
+use ClaimShield\Audit\RequestContext;
 use ClaimShield\Config\Env;
 use ClaimShield\Controllers\DashboardController;
 use ClaimShield\Controllers\LoginController;
 use ClaimShield\Controllers\LogoutController;
+use ClaimShield\Controllers\SecurityEventsController;
 use ClaimShield\Http\Router;
-use ClaimShield\Middleware\RoleMiddleware;
-use ClaimShield\Repositories\MySqlUserRepository;
-use ClaimShield\Services\AuthenticationService;
 use ClaimShield\Services\SessionManager;
 
 SessionManager::start();
@@ -82,26 +81,22 @@ $router->get('/', static function (): void {
 });
 
 /*
- * Authentication dependencies.
+ * Request-scoped services (audit integration points I1/I2).
  *
- * Dependencies are created only when an authentication
- * or dashboard route is requested.
+ * One business PDO per request, shared by authentication, repositories and audit.
+ * The connection is opened lazily; when it is, stale audit context is cleared first,
+ * and the session user is bound only after AuthenticationService::currentUser()
+ * validated it. Claim services must receive $scope->pdo().
  */
-$authentication = static function (): AuthenticationService {
-    $pdo = Database::connect();
-
-    $repository = new MySqlUserRepository($pdo);
-
-    return new AuthenticationService($repository);
-};
+$scope = new AuditRequestScope(RequestContext::fromGlobals($_SERVER));
 
 /*
  * GET /login
  *
  * Display the CSRF-protected login form.
  */
-$router->get('/login', static function () use ($authentication): void {
-    $controller = new LoginController($authentication());
+$router->get('/login', static function () use ($scope): void {
+    $controller = new LoginController($scope->authentication());
 
     $controller->show();
 });
@@ -110,9 +105,15 @@ $router->get('/login', static function () use ($authentication): void {
  * POST /login
  *
  * Validate CSRF token and authenticate credentials.
+ * Audited: CSRF_VALIDATION_FAILED, LOGIN_FAILURE (AUTH_FAILED), LOGIN_SUCCESS.
  */
-$router->post('/login', static function () use ($authentication): void {
-    $controller = new LoginController($authentication());
+$router->post('/login', static function () use ($scope): void {
+    $controller = new LoginController(
+        $scope->authentication(),
+        $scope->events(),
+        $scope->request(),
+        $scope->auditContext()
+    );
 
     $controller->submit($_POST);
 });
@@ -121,18 +122,12 @@ $router->post('/login', static function () use ($authentication): void {
  * GET /dashboard
  *
  * Display the authenticated user's dashboard.
- *
- * DashboardController uses RoleMiddleware and
- * AuthenticationService to verify access.
+ * Audited role check: 401 -> UNAUTHENTICATED_ACCESS, 403 -> ACCESS_DENIED.
  */
-$router->get('/dashboard', static function () use ($authentication): void {
-    $auth = $authentication();
-
-    $middleware = new RoleMiddleware($auth);
-
+$router->get('/dashboard', static function () use ($scope): void {
     $controller = new DashboardController(
-        $auth,
-        $middleware
+        $scope->authentication(),
+        $scope->roleChecker('page')
     );
 
     $controller->show();
@@ -143,17 +138,40 @@ $router->get('/dashboard', static function () use ($authentication): void {
  *
  * Validate the CSRF token, destroy the authenticated
  * session, and redirect to the login page.
+ * Audited: CSRF_VALIDATION_FAILED, UNAUTHENTICATED_ACCESS, LOGOUT (then context cleared).
  */
-$router->post('/logout', static function () use ($authentication): void {
-    $controller = new LogoutController($authentication());
+$router->post('/logout', static function () use ($scope): void {
+    $controller = new LogoutController(
+        $scope->authentication(),
+        $scope->events(),
+        $scope->request(),
+        $scope->auditContext()
+    );
 
     $controller->submit($_POST);
 });
 
 /*
+ * GET /admin/security-events
+ *
+ * Read-only security monitoring backend (JSON), ADMIN only.
+ * The claimshield_monitor connection is opened only after the ADMIN check.
+ */
+$router->get('/admin/security-events', static function () use ($scope): void {
+    $controller = new SecurityEventsController($scope->securityMonitoring());
+
+    $controller->index($_GET);
+});
+
+/*
  * Dispatch the incoming HTTP request.
  */
-$router->dispatch(
-    $_SERVER['REQUEST_METHOD'] ?? 'GET',
-    $_SERVER['REQUEST_URI'] ?? '/'
-);
+try {
+    $router->dispatch(
+        $_SERVER['REQUEST_METHOD'] ?? 'GET',
+        $_SERVER['REQUEST_URI'] ?? '/'
+    );
+} finally {
+    // The audit context never outlives the request, including on exceptions.
+    $scope->close();
+}

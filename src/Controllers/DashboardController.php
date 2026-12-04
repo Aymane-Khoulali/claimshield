@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ClaimShield\Controllers;
 
-use ClaimShield\Middleware\RoleMiddleware;
+use ClaimShield\Middleware\RoleCheckerInterface;
 use ClaimShield\Security\CsrfToken;
 use ClaimShield\Services\AuthenticationService;
 
@@ -12,7 +12,7 @@ final class DashboardController
 {
     public function __construct(
         private readonly AuthenticationService $auth,
-        private readonly RoleMiddleware $roles
+        private readonly RoleCheckerInterface $roles
     ) {
     }
 
