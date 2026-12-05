@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/src/bootstrap.php';
 use ClaimShield\Audit\AuditRequestScope;
 use ClaimShield\Audit\RequestContext;
 use ClaimShield\Config\Env;
+use ClaimShield\Controllers\ClaimSubmissionController;
 use ClaimShield\Controllers\DashboardController;
 use ClaimShield\Controllers\LoginController;
 use ClaimShield\Controllers\LogoutController;
@@ -128,6 +129,19 @@ $router->get('/dashboard', static function () use ($scope): void {
     $controller = new DashboardController(
         $scope->authentication(),
         $scope->roleChecker('page')
+    );
+
+    $controller->show();
+});
+
+/*
+ * GET /claims/new
+ *
+ * Customer-only claim submission form preview.
+ */
+$router->get('/claims/new', static function () use ($scope): void {
+    $controller = new ClaimSubmissionController(
+        $scope->roleChecker('claim')
     );
 
     $controller->show();
