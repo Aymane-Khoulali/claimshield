@@ -53,7 +53,7 @@ final class ClaimSubmissionControllerTest extends TestCase
             $html
         );
         self::assertStringContainsString(
-            'type="submit" disabled',
+            'type="submit"',
             $html
         );
     }

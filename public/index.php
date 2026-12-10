@@ -7,6 +7,13 @@ require_once dirname(__DIR__) . '/src/bootstrap.php';
 use ClaimShield\Audit\AuditRequestScope;
 use ClaimShield\Audit\RequestContext;
 use ClaimShield\Config\Env;
+use ClaimShield\Controllers\ClaimCreationController;
+use ClaimShield\Repositories\MySqlClaimRepository;
+use ClaimShield\Repositories\MySqlPolicyRepository;
+use ClaimShield\Repositories\MySqlTransactionManager;
+use ClaimShield\Services\ClaimService;
+use ClaimShield\Services\ClaimSubmissionPreparer;
+use ClaimShield\Validation\ClaimInputValidator;
 use ClaimShield\Controllers\ClaimSubmissionController;
 use ClaimShield\Controllers\DashboardController;
 use ClaimShield\Controllers\LoginController;
@@ -139,6 +146,26 @@ $router->get('/dashboard', static function () use ($scope): void {
  *
  * Customer-only claim submission form preview.
  */
+$router->post('/claims', static function () use ($scope): void {
+    $pdo = $scope->pdo();
+
+    $service = new ClaimService(
+        new ClaimSubmissionPreparer(new ClaimInputValidator()),
+        new MySqlClaimRepository($pdo),
+        new MySqlPolicyRepository($pdo),
+        new MySqlTransactionManager($pdo),
+        $scope->auditContext()
+    );
+
+    $controller = new ClaimCreationController(
+        $scope->roleChecker('claim'),
+        $scope->authentication(),
+        $service
+    );
+
+    $controller->submit($_POST);
+});
+
 $router->get('/claims/new', static function () use ($scope): void {
     $controller = new ClaimSubmissionController(
         $scope->roleChecker('claim')

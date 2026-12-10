@@ -106,8 +106,8 @@ final class ClaimSubmissionController
     <h1>Submit an insurance claim</h1>
 
     <p class="notice">
-        Claim submission is being connected to the secure
-        database workflow. The form is currently a preview.
+        Enter your claim details below. Only active policies
+        belonging to your account are eligible.
     </p>
 
     <form method="post" action="/claims">
@@ -156,8 +156,8 @@ final class ClaimSubmissionController
             required
         >
 
-        <button type="submit" disabled>
-            Submit claim — coming soon
+        <button type="submit">
+            Submit claim
         </button>
     </form>
 </main>
