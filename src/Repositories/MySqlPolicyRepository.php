@@ -25,7 +25,7 @@ final class MySqlPolicyRepository extends MySqlRepositorySupport implements Poli
             $this->requireTransaction();
         }
         $row = $this->query(self::SELECT . ' WHERE p.policy_id = :policy AND c.user_id = :user'
-            . ($forUpdate ? ' FOR UPDATE' : ''), ['policy' => $policyId, 'user' => $customerUserId])->fetch(PDO::FETCH_ASSOC);
+            . ($forUpdate ? ' FOR SHARE' : ''), ['policy' => $policyId, 'user' => $customerUserId])->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $this->policy($row);
     }
 
