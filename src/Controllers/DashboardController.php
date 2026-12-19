@@ -59,6 +59,13 @@ final class DashboardController
             'UTF-8'
         );
 
+        $navigation = match ($user['role']) {
+            'CUSTOMER' => '<p><a href="/policies">My policies</a> · <a href="/claims">My claims</a> · <a href="/claims/new">Submit claim</a></p>',
+            'ADJUSTER', 'MANAGER' => '<p><a href="/claims">Claims</a></p>',
+            'ADMIN' => '<p><a href="/admin/users">User administration</a> · <a href="/admin/security-events">Security events</a></p>',
+            default => '',
+        };
+
         header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store');
 
@@ -127,7 +134,7 @@ final class DashboardController
 
     <p>Role: <span class="role">{$role}</span></p>
 
-    <p>Your protected dashboard is operational.</p>
+    {$navigation}
 
     <form
         class="logout-form"

@@ -38,11 +38,16 @@ final class MySqlAuthenticationTest extends TestCase
         }
 
         $this->fixturePassword = $fixturePassword;
+        $database = getenv('CLAIMSHIELD_TEST_DB_NAME') ?: 'claimshield_phase2b_test';
+        $user = getenv('CLAIMSHIELD_TEST_DB_USER') ?: 'claimshield_auth';
+        if (preg_match('/\A[A-Za-z0-9_]+_test\z/', $database) !== 1) {
+            self::fail('Authentication integration tests require a disposable *_test database.');
+        }
 
         $this->pdo = new PDO(
             'mysql:host=127.0.0.1;port=3306;'
-            . 'dbname=claimshield_phase2b_test;charset=utf8mb4',
-            'claimshield_auth',
+            . 'dbname=' . $database . ';charset=utf8mb4',
+            $user,
             $dbPassword,
             [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

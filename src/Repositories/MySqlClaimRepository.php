@@ -60,10 +60,10 @@ final class MySqlClaimRepository extends MySqlRepositorySupport implements Claim
     {
         if ($forUpdate) {
             $this->requireTransaction();
-            // Lock the current claim and joined ownership/assignment data; all workflow
-            // writers must take this lock before editing assignment or assessment rows.
+            // All workflow writers lock the claim before editing assignments or assessments.
+            // Joined reference tables remain read-only.
         }
-        $row = $this->query(self::CLAIM_SELECT . ' WHERE c.claim_id = :id' . ($forUpdate ? ' FOR UPDATE' : ''),
+        $row = $this->query(self::CLAIM_SELECT . ' WHERE c.claim_id = :id' . ($forUpdate ? ' FOR UPDATE OF c' : ''),
             ['id' => $claimId])->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $this->claim($row);
     }
@@ -169,7 +169,7 @@ final class MySqlClaimRepository extends MySqlRepositorySupport implements Claim
         // rather than an older repeatable-read snapshot.
         $row = $this->query('SELECT assessment_id, claim_id, assignment_id, assessor_user_id, assessment_version,
             findings, recommended_decision, recommended_amount, created_at FROM claim_assessments
-            WHERE claim_id = :id ORDER BY assessment_version DESC LIMIT 1' . ($this->pdo->inTransaction() ? ' FOR UPDATE' : ''),
+            WHERE claim_id = :id ORDER BY assessment_version DESC LIMIT 1' . ($this->pdo->inTransaction() ? ' FOR SHARE' : ''),
             ['id' => $claimId])->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $this->normalize($row, ['assessment_id', 'claim_id', 'assignment_id', 'assessor_user_id', 'assessment_version'], ['recommended_amount']);
     }

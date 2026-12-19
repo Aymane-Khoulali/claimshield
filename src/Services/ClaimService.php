@@ -62,7 +62,7 @@ final class ClaimService
                 || $policy['customer_user_id'] !== $actorId
                 || $policy['policy_id'] !== $submission['policy_id']
             ) {
-                throw new DomainException('Policy unavailable.');
+                throw new \ClaimShield\Security\PolicyAccessDenied('Policy unavailable.');
             }
 
             if ($policy['policy_status'] !== 'active') {

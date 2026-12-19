@@ -40,19 +40,16 @@ if ! admin -N -B -e "SELECT 1 FROM mysql.user WHERE User = 'claimshield_audit_ow
     exit 2
 fi
 
-admin -e "DROP DATABASE IF EXISTS \`$TEST_DB\`; CREATE DATABASE \`$TEST_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+admin -e "CREATE DATABASE \`$TEST_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 for file in schema.sql seeds.sql audit/audit_schema.sql audit/audit_triggers.sql audit/audit_app_grants.sql audit/audit_monitor_grants.sql; do
     admin "$TEST_DB" < "$ROOT/database/$file"
 done
 
-# Test-only business privileges for the PHP account (the production grants belong to the DB privileges work).
+# Shared workflow privileges plus the customer/claim UPDATE operations used by audit regression tests.
+admin "$TEST_DB" < "$ROOT/database/audit/workflow_app_grants.sql"
 admin "$TEST_DB" -e "
-    GRANT SELECT ON users TO 'claimshield_app'@'localhost';
-    GRANT SELECT ON roles TO 'claimshield_app'@'localhost';
-    GRANT SELECT ON user_roles TO 'claimshield_app'@'localhost';
-    GRANT SELECT, UPDATE ON customers TO 'claimshield_app'@'localhost';
-    GRANT SELECT, UPDATE ON claims TO 'claimshield_app'@'localhost';
-    GRANT SELECT ON claim_statuses TO 'claimshield_app'@'localhost';"
+    GRANT UPDATE ON customers TO 'claimshield_app'@'localhost';
+    GRANT UPDATE ON claims TO 'claimshield_app'@'localhost';"
 
 # Test-only investigator: reads the audit tables to verify what PHP produced.
 admin "$TEST_DB" -e "

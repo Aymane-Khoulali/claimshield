@@ -80,7 +80,7 @@ $router->get('/', static function (): void {
         <main>
             <h1><?= htmlspecialchars($appName, ENT_QUOTES, 'UTF-8') ?></h1>
             <p>Secure Insurance Claims Management System</p>
-            <p>Application routing initialized successfully.</p>
+
             <a href="/login">Sign in</a>
         </main>
     </body>
@@ -144,7 +144,7 @@ $router->get('/dashboard', static function () use ($scope): void {
 /*
  * GET /claims/new
  *
- * Customer-only claim submission form preview.
+ * Customer-only claim submission.
  */
 $router->post('/claims', static function () use ($scope): void {
     $pdo = $scope->pdo();
@@ -160,7 +160,9 @@ $router->post('/claims', static function () use ($scope): void {
     $controller = new ClaimCreationController(
         $scope->roleChecker('claim'),
         $scope->authentication(),
-        $service
+        $service,
+        $scope->events(),
+        $scope->request()
     );
 
     $controller->submit($_POST);
@@ -173,6 +175,45 @@ $router->get('/claims/new', static function () use ($scope): void {
 
     $controller->show();
 });
+
+
+$documentService = static function () use ($scope): \ClaimShield\Services\ClaimDocumentService {
+    $pdo = $scope->pdo();
+    return new \ClaimShield\Services\ClaimDocumentService(
+        new MySqlClaimRepository($pdo), new \ClaimShield\Repositories\MySqlDocumentRepository($pdo),
+        new MySqlTransactionManager($pdo), $scope->auditContext(), dirname(__DIR__) . '/storage/documents'
+    );
+};
+$router->get('/claims/document', static fn () => (new \ClaimShield\Controllers\ClaimDocumentController($scope, $documentService()))->handle($_GET));
+$router->post('/claims/document', static fn () => (new \ClaimShield\Controllers\ClaimDocumentController($scope, $documentService()))->handle($_POST, $_FILES['document'] ?? []));
+
+$claimWorkflow = static function () use ($scope, $documentService): \ClaimShield\Controllers\ClaimWorkflowController {
+    $pdo = $scope->pdo();
+    $accounts = new \ClaimShield\Repositories\MySqlAccountRepository($pdo);
+    $service = new \ClaimShield\Services\ClaimWorkflowService(
+        new MySqlClaimRepository($pdo), $accounts, new MySqlTransactionManager($pdo), $scope->auditContext()
+    );
+    return new \ClaimShield\Controllers\ClaimWorkflowController(
+        $scope, $service, $accounts, new MySqlPolicyRepository($pdo), $documentService()
+    );
+};
+$router->get('/claims', static fn () => $claimWorkflow()->index($_GET));
+$router->get('/claims/detail', static fn () => $claimWorkflow()->detail($_GET));
+$router->get('/policies', static fn () => $claimWorkflow()->policies($_GET));
+$router->post('/claims/action', static fn () => $claimWorkflow()->mutate($_POST));
+
+$accountManagement = static function () use ($scope): \ClaimShield\Controllers\AccountManagementController {
+    $pdo = $scope->pdo();
+    $accounts = new \ClaimShield\Repositories\MySqlAccountRepository($pdo);
+    return new \ClaimShield\Controllers\AccountManagementController(
+        $scope, $accounts, new \ClaimShield\Services\AccountManagementService(
+            $accounts, new MySqlTransactionManager($pdo), $scope->auditContext()
+        )
+    );
+};
+$router->get('/admin/users', static fn () => $accountManagement()->index($_GET));
+$router->post('/admin/users/create', static fn () => $accountManagement()->create($_POST));
+$router->post('/admin/users', static fn () => $accountManagement()->update($_POST));
 
 /*
  * POST /logout
@@ -212,6 +253,13 @@ try {
         $_SERVER['REQUEST_METHOD'] ?? 'GET',
         $_SERVER['REQUEST_URI'] ?? '/'
     );
+} catch (Throwable $error) {
+    error_log('ClaimShield request error: ' . get_class($error));
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo 'Unable to complete request.';
+    }
 } finally {
     // The audit context never outlives the request, including on exceptions.
     $scope->close();
