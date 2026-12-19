@@ -31,62 +31,62 @@ HTTP or MySQL integration behavior is secure.
 | P3-A09 | Session role spoofing rejected | COVERED | AuthenticationSecurityTest |
 | P3-A10 | Logout invalidates authenticated session | COVERED | AuthenticationSecurityTest |
 | P3-A11 | Anonymous middleware access denied | COVERED | RoleMiddlewareTest |
-| P3-A12 | Locked account rejected | BLOCKED | Lockout policy and account status implementation |
-| P3-A13 | Real MySQL role revocation during active session | BLOCKED | Disposable MySQL database and approved fixture |
+| P3-A12 | Locked account rejected | VERIFIED | AuthenticationServiceTest — locked account rejected |
+| P3-A13 | Real MySQL role revocation during active session | VERIFIED | evidence/final/http-workflow.txt — prior session denied after role replacement |
 | P3-A14 | Secure session cookie configuration | COVERED | SessionManagerTest — unit level |
 
 ## 3. Claim-Level Authorization
 
 | ID | Scenario | Status | Dependency |
 |---|---|---|---|
-| P3-C01 | Customer accesses own claim | BLOCKED | Claim service |
-| P3-C02 | Customer denied another customer's claim | BLOCKED | Claim ownership authorization |
-| P3-C03 | Adjuster accesses assigned claim | BLOCKED | Claim assignment service |
-| P3-C04 | Adjuster denied unassigned claim | BLOCKED | Claim assignment authorization |
-| P3-C05 | Former adjuster denied after reassignment | BLOCKED | Reassignment workflow |
-| P3-C06 | Newly assigned adjuster gains access | BLOCKED | Reassignment workflow |
-| P3-C07 | Manager approves eligible claim | BLOCKED | Claim decision service |
-| P3-C08 | Non-manager denied approval/rejection | BLOCKED | Claim decision service |
-| P3-C09 | Administrator denied claim details | BLOCKED | Claim access authorization |
-| P3-C10 | Unauthorized write leaves data unchanged | BLOCKED | Claim service and disposable database |
+| P3-C01 | Customer accesses own claim | VERIFIED | HTTP owner claim detail |
+| P3-C02 | Customer denied another customer's claim | VERIFIED | HTTP cross-customer claim denied |
+| P3-C03 | Adjuster accesses assigned claim | VERIFIED | HTTP assigned adjuster claim |
+| P3-C04 | Adjuster denied unassigned claim | VERIFIED | HTTP unassigned adjuster denied |
+| P3-C05 | Former adjuster denied after reassignment | VERIFIED | HTTP former adjuster claim and document denied |
+| P3-C06 | Newly assigned adjuster gains access | VERIFIED | HTTP replacement adjuster records assessment |
+| P3-C07 | Manager approves eligible claim | VERIFIED | HTTP manager decision and customer final status |
+| P3-C08 | Non-manager denied approval/rejection | VERIFIED | Incident drill — adjuster approval denied |
+| P3-C09 | Administrator denied claim details | VERIFIED | HTTP administrator claim denied |
+| P3-C10 | Unauthorized write leaves data unchanged | VERIFIED | ClaimWorkflowPersistenceTest — rejected assignment leaves version and history unchanged |
 
 ## 4. HTTP and CSRF Security
 
 | ID | Scenario | Status | Dependency |
 |---|---|---|---|
-| P3-H01 | Anonymous user denied protected HTTP page | BLOCKED | Protected HTTP routes |
-| P3-H02 | Direct unauthorized HTTP request denied | BLOCKED | Protected HTTP routes |
-| P3-H03 | Missing CSRF token rejected | BLOCKED | CSRF implementation |
-| P3-H04 | Invalid CSRF token rejected | BLOCKED | CSRF implementation |
-| P3-H05 | Sensitive output correctly escaped | BLOCKED | Rendered application views |
-| P3-H06 | Session cookie security in HTTP response | BLOCKED | Running application and HTTP test setup |
+| P3-H01 | Anonymous user denied protected HTTP page | VERIFIED | HTTP workflow and audit smoke |
+| P3-H02 | Direct unauthorized HTTP request denied | VERIFIED | HTTP workflow and incident drill |
+| P3-H03 | Missing CSRF token rejected | VERIFIED | LoginControllerTest |
+| P3-H04 | Invalid CSRF token rejected | VERIFIED | HTTP audit smoke H03 |
+| P3-H05 | Sensitive output correctly escaped | VERIFIED | HTTP workflow — submitted markup escaped in claim detail |
+| P3-H06 | Session cookie security in HTTP response | COVERED | SessionManagerTest verifies cookie settings; local browser is loopback HTTP |
 
 ## 5. Audit Integration
 
 | ID | Scenario | Status | Dependency |
 |---|---|---|---|
-| P3-U01 | Correct actor attributed to security event | BLOCKED | Audit integration and isolated database |
-| P3-U02 | Authorization denial produces audit event | BLOCKED | Authorization-to-audit integration |
-| P3-U03 | Transaction rollback preserves audit requirements | BLOCKED | Agreed transaction/audit behavior |
-| P3-U04 | Audit context isolated between requests | BLOCKED | Request context integration |
-| P3-U05 | Passwords and secrets redacted | BLOCKED | Audit application integration |
-| P3-U06 | Administrator monitoring access restricted | BLOCKED | Monitoring routes and authorization |
+| P3-U01 | Correct actor attributed to security event | VERIFIED | AuditAttributionTest and incident timeline |
+| P3-U02 | Authorization denial produces audit event | VERIFIED | HTTP audit smoke and incident timeline |
+| P3-U03 | Transaction rollback preserves audit requirements | VERIFIED | SecurityEventPersistenceTest — rollback and denial outside transaction |
+| P3-U04 | Audit context isolated between requests | VERIFIED | AuditContextIsolationTest |
+| P3-U05 | Passwords and secrets redacted | VERIFIED | RedactionTest and HTTP audit smoke H12/H15 |
+| P3-U06 | Administrator monitoring access restricted | VERIFIED | MonitoringPrivilegeTest and HTTP audit smoke |
 
 ## 6. Database and Regression Security
 
 | ID | Scenario | Status | Dependency |
 |---|---|---|---|
-| P3-D01 | SQL injection input cannot bypass user lookup | COVERED | MySqlUserRepositoryTest — SQLite |
+| P3-D01 | SQL injection input cannot bypass user lookup | VERIFIED | Controlled MySQL SQL injection experiment and MySqlUserRepositoryTest |
 | P3-D02 | Multiple active roles fail closed | COVERED | MySqlUserRepositoryTest — SQLite |
 | P3-D03 | Revoked database role fails lookup | COVERED | MySqlUserRepositoryTest — SQLite |
-| P3-D04 | MySQL authentication integration | BLOCKED | Disposable MySQL test environment |
-| P3-D05 | Restricted database account denied claims SELECT | BLOCKED | Dedicated MySQL test account |
-| P3-D06 | Assignment transaction rollback | BLOCKED | Claim assignment service |
-| P3-D07 | Audit trigger regression | BLOCKED | Isolated MySQL audit test environment |
+| P3-D04 | MySQL authentication integration | VERIFIED | MySqlAuthenticationTest, live suite |
+| P3-D05 | Restricted database account denied claims SELECT | VERIFIED | Native-role restricted authentication account, live suite |
+| P3-D06 | Assignment transaction rollback | VERIFIED | ClaimWorkflowPersistenceTest — invalid reassignment rollback |
+| P3-D07 | Audit trigger regression | VERIFIED | evidence/phase3/audit-sql-regression.log and live audit tests |
 
 ## 7. Execution Evidence
 
-### Verified local PHPUnit baseline
+### Historical local PHPUnit baseline (November checkpoint)
 
 - PHP: 8.5.12
 - PHPUnit: 13.4.6
@@ -102,7 +102,11 @@ The registered suite includes unit and security tests.
 MySQL integration and standalone audit scripts are not
 included in this result.
 
-## 8. Team Coordination
+### Final live verification (19 December 2026)
+
+The completed MySQL/PHP suite includes the application workflow, native role privileges, login throttling and encryption tests. The current execution evidence is recorded in evidence/final/. The historical baseline above is retained for traceability.
+
+## 8. Team Coordination (historical checkpoint)
 
 ### Aymane — Application Integration
 

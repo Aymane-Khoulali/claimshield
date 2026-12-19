@@ -120,7 +120,8 @@ $router->post('/login', static function () use ($scope): void {
         $scope->authentication(),
         $scope->events(),
         $scope->request(),
-        $scope->auditContext()
+        $scope->auditContext(),
+        new \ClaimShield\Security\LoginThrottle($scope->pdo())
     );
 
     $controller->submit($_POST);
@@ -181,7 +182,9 @@ $documentService = static function () use ($scope): \ClaimShield\Services\ClaimD
     $pdo = $scope->pdo();
     return new \ClaimShield\Services\ClaimDocumentService(
         new MySqlClaimRepository($pdo), new \ClaimShield\Repositories\MySqlDocumentRepository($pdo),
-        new MySqlTransactionManager($pdo), $scope->auditContext(), dirname(__DIR__) . '/storage/documents'
+        new MySqlTransactionManager($pdo), $scope->auditContext(),
+        Env::get('DOCUMENT_STORAGE_DIR', dirname(__DIR__) . '/storage/documents'),
+        \ClaimShield\Security\DocumentCipher::fromBase64(Env::required('DOCUMENT_ENCRYPTION_KEY'))
     );
 };
 $router->get('/claims/document', static fn () => (new \ClaimShield\Controllers\ClaimDocumentController($scope, $documentService()))->handle($_GET));

@@ -47,9 +47,12 @@ done
 
 # Shared workflow privileges plus the customer/claim UPDATE operations used by audit regression tests.
 admin "$TEST_DB" < "$ROOT/database/audit/workflow_app_grants.sql"
-admin "$TEST_DB" -e "
+admin "$TEST_DB" < "$ROOT/database/audit/login_throttle.sql"
+if [[ "${AUDIT_TEST_PRIVILEGES:-true}" == true ]]; then
+    admin "$TEST_DB" -e "
     GRANT UPDATE ON customers TO 'claimshield_app'@'localhost';
     GRANT UPDATE ON claims TO 'claimshield_app'@'localhost';"
+fi
 
 # Test-only investigator: reads the audit tables to verify what PHP produced.
 admin "$TEST_DB" -e "

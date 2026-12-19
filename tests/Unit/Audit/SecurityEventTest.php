@@ -31,13 +31,22 @@ final class SecurityEventTest extends TestCase
         ]);
     }
 
-    public function testDatabaseOnlyAndLockoutEventsCannotBeBuilt(): void
+    public function testDatabaseOnlyEventsCannotBeBuilt(): void
     {
         $values = array_map(static fn (SecurityEventType $type): string => $type->value, SecurityEventType::cases());
 
-        foreach (['ROLE_ASSIGNED', 'PASSWORD_CHANGED', 'DATA_CHANGE_WITHOUT_APP_CONTEXT', 'LOGIN_BLOCKED', 'ACCOUNT_LOCKED'] as $forbidden) {
+        foreach (['ROLE_ASSIGNED', 'PASSWORD_CHANGED', 'DATA_CHANGE_WITHOUT_APP_CONTEXT', 'ACCOUNT_LOCKED'] as $forbidden) {
             self::assertNotContains($forbidden, $values);
         }
+    }
+
+    public function testBlockedLoginEventUsesGenericReason(): void
+    {
+        $event = SecurityEvent::loginBlocked('unknown@example.invalid');
+        self::assertSame('LOGIN_BLOCKED', $event->type()->value);
+        self::assertSame('RATE_LIMITED', $event->reasonCode());
+        self::assertSame(429, $event->httpStatus());
+        self::assertNull($event->userId());
     }
 
     public function testUnknownResourceTypeIsRejected(): void

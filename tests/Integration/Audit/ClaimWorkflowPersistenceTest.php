@@ -48,6 +48,16 @@ final class ClaimWorkflowPersistenceTest extends AuditIntegrationTestCase
             $workflow->mutate($manager, $id, 1, 'assign', ['adjuster_id' => '21']);
             self::assertSame('UNDER_REVIEW', $claims->findById($id)['status']);
             self::assertSame(21, $claims->findById($id)['assigned_adjuster_id']);
+            $assignment = $claims->findActiveAssignment($id);
+            try {
+                $workflow->mutate($manager, $id, 2, 'assign', ['adjuster_id' => '41']);
+                self::fail('Non-adjuster assignment was accepted.');
+            } catch (\DomainException) {
+                self::assertFalse($this->app->inTransaction());
+            }
+            self::assertSame($assignment, $claims->findActiveAssignment($id));
+            self::assertSame(2, $claims->findById($id)['row_version']);
+            self::assertCount(2, $claims->listStatusHistory($id, 100));
 
             $audit->beginRequest(RequestContext::forCli());
             $audit->bindAuthenticatedUser($adjuster);

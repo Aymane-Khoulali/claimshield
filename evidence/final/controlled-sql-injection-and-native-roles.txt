@@ -1,0 +1,16 @@
+=== Before hardening: native database role and effective permissions ===
+GRANT USAGE ON *.* TO `cs_lab_81824e5374`@`127.0.0.1`
+GRANT SELECT ON `claimshield_native_security_verified_test`.`lookup_fixture` TO `cs_lab_81824e5374`@`127.0.0.1`
+GRANT SELECT ON `claimshield_native_security_verified_test`.`restricted_fixture` TO `cs_lab_81824e5374`@`127.0.0.1`
+GRANT `cs_role_81824e5374`@`%` TO `cs_lab_81824e5374`@`127.0.0.1`
+PASS vulnerable lookup returned both synthetic rows; excessive role read also allowed.
+Transport before: unencrypted
+=== After hardening: scoped role and mandatory TLS ===
+GRANT USAGE ON *.* TO `cs_lab_81824e5374`@`127.0.0.1`
+GRANT SELECT ON `claimshield_native_security_verified_test`.`lookup_fixture` TO `cs_lab_81824e5374`@`127.0.0.1`
+GRANT `cs_role_81824e5374`@`%` TO `cs_lab_81824e5374`@`127.0.0.1`
+PASS unencrypted connection denied after REQUIRE SSL
+PASS identical SQL injection input returned zero rows; legitimate lookup returned one.
+PASS REVOKE prevented access to restricted fixture.
+PASS encrypted transport: TLS_AES_256_GCM_SHA384
+Lab account locked after verification.

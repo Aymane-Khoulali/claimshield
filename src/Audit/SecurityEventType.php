@@ -9,12 +9,13 @@ namespace ClaimShield\Audit;
  *
  * Database-only events (ROLE_ASSIGNED, PASSWORD_CHANGED, DATA_CHANGE_WITHOUT_APP_CONTEXT...)
  * are deliberately absent: they are produced by triggers and the procedure rejects them.
- * LOGIN_BLOCKED and ACCOUNT_LOCKED are not emitted in V1 (no lockout policy yet).
+ * ACCOUNT_LOCKED is reserved for a future automatic account lockout policy.
  */
 enum SecurityEventType: string
 {
     case LOGIN_SUCCESS = 'LOGIN_SUCCESS';
     case LOGIN_FAILURE = 'LOGIN_FAILURE';
+    case LOGIN_BLOCKED = 'LOGIN_BLOCKED';
     case LOGOUT = 'LOGOUT';
     case UNAUTHENTICATED_ACCESS = 'UNAUTHENTICATED_ACCESS';
     case ACCESS_DENIED = 'ACCESS_DENIED';

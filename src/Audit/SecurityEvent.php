@@ -63,6 +63,11 @@ final class SecurityEvent
         return new self(SecurityEventType::LOGIN_FAILURE, null, $identifier, null, null, 'AUTH_FAILED', 200);
     }
 
+    public static function loginBlocked(string $identifier): self
+    {
+        return new self(SecurityEventType::LOGIN_BLOCKED, null, $identifier, null, null, 'RATE_LIMITED', 429);
+    }
+
     public static function logout(int $userId): self
     {
         return new self(SecurityEventType::LOGOUT, $userId, null, null, null, null, 303);

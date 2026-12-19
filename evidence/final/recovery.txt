@@ -1,0 +1,5 @@
+backup.sql.gz.enc: OK
+Simulated loss in restore target: 28 -> 27 status history records.
+Audit logical comparison passed: 52 identical rows.
+Document restoration verified: 1 registered files identical.
+Logical backup and restore verified in claimshield_professor_recovered_test; evidence: /Users/aymane/Documents/ChatGPT/Hello/ClaimShield/storage/backups/20261219T185044Z-24866

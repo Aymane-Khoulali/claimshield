@@ -123,6 +123,15 @@ final class AuthenticationServiceTest extends TestCase
 
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
+    public function testLockedAccountIsRejected(): void
+    {
+        $service = new AuthenticationService($this->repository($this->user(status: 'LOCKED')));
+        self::assertFalse($service->login('customer@example.test', 'CorrectPassword123!'));
+        self::assertNull($service->currentUser());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testInvalidRoleIsRejected(): void
     {
         $service = new AuthenticationService(

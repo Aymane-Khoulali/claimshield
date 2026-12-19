@@ -6,7 +6,7 @@ ClaimShield is a security-focused insurance claims management project designed t
 
 Built with PHP and MySQL, the project focuses on implementing role-based access control, protecting sensitive insurance data, monitoring database activity, and evaluating security mechanisms through practical testing and recovery scenarios.
 
-**Status:** Claim processing and account management implemented; live integration and logical database recovery verified.
+**Status:** Application and all ten database security phases verified in an isolated lab.
 
 ### Planned Technology Stack
 
@@ -25,3 +25,5 @@ Built with PHP and MySQL, the project focuses on implementing role-based access 
 ---
 
 [Application integration and demonstration](docs/workflow-implementation.md) · [Database design](docs/database/database-design.md) · [Audit implementation](docs/audit-implementation.md) · [Security test plan](docs/security-test-plan.md)
+
+[Final security assessment](docs/final-security-assessment.md) · [Reproducible security demonstration and setup](docs/reproduce-security-demo.md)

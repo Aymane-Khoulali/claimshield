@@ -54,7 +54,7 @@ The demo uses fictional seed identities. The login fixtures require locally conf
 
 ## Recovery
 
-scripts/recovery-drill.sh creates an encrypted logical dump of an isolated test database, verifies its ciphertext checksum, imports into a new isolated database and compares row counts, table checksums and trigger/routine inventories. Audit JSON is compared as logical values using exact decimal arithmetic. The restored database receives the documented application, monitoring and audit-definer grants. The source database must be quiescent for the comparison. The encryption key and administrative client options are supplied from private files. The database dump covers database metadata and rows; the private document storage needs its own coordinated backup. Point-in-time binary-log replay and a live incident exercise remain separate verification tasks.
+scripts/recovery-drill.sh creates an encrypted logical dump of an isolated test database, verifies its ciphertext checksum, imports into a new isolated database and compares row counts, table checksums and trigger/routine inventories. Audit JSON is compared as logical values using exact decimal arithmetic. The restored database receives the documented application, monitoring and audit-definer grants. The source database must be quiescent for the comparison. The encryption key and administrative client options are supplied from private files. The recovery drill simulates loss in a fresh restore target and optionally encrypts and restores registered uploaded document files. The executed incident exercise is documented in the final security assessment. Point-in-time binary-log replay remains an optional extended recovery exercise.
 
 ## Verification scope
 

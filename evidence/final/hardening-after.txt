@@ -1,0 +1,66 @@
+== MySQL baseline / post-hardening environment ==
+8.4.13
+bind_address	127.0.0.1
+binlog_expire_logs_seconds	2592000
+default_table_encryption	OFF
+general_log	OFF
+local_infile	OFF
+log_bin	ON
+log_error	./192.168.1.75.err
+max_connections	151
+mysqlx_bind_address	127.0.0.1
+mysqlx_port	33060
+require_secure_transport	OFF
+secure_file_priv	NULL
+slow_query_log	OFF
+tls_version	TLSv1.2,TLSv1.3
+validate_password.policy	MEDIUM
+anonymous accounts	0
+wildcard accounts	0
+default test database	0
+claimshield_app	localhost	N	set
+claimshield_audit_owner	localhost	Y	set
+claimshield_investigator	localhost	N	set
+claimshield_monitor	localhost	N	set
+root	localhost	N	set
+== Effective scoped grants ==
+GRANT USAGE ON *.* TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT ON `claimshield_jury_demo_test`.`claim_assessments` TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT, UPDATE (`unassigned_at`) ON `claimshield_jury_demo_test`.`claim_assignments` TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT ON `claimshield_jury_demo_test`.`claim_documents` TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT ON `claimshield_jury_demo_test`.`claim_status_history` TO `claimshield_app`@`localhost`
+GRANT SELECT ON `claimshield_jury_demo_test`.`claim_statuses` TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT, UPDATE (`row_version`, `status_id`, `updated_at`) ON `claimshield_jury_demo_test`.`claims` TO `claimshield_app`@`localhost`
+GRANT SELECT ON `claimshield_jury_demo_test`.`customers` TO `claimshield_app`@`localhost`
+GRANT SELECT ON `claimshield_jury_demo_test`.`policies` TO `claimshield_app`@`localhost`
+GRANT SELECT ON `claimshield_jury_demo_test`.`roles` TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT, UPDATE (`revoked_at`) ON `claimshield_jury_demo_test`.`user_roles` TO `claimshield_app`@`localhost`
+GRANT SELECT, INSERT, UPDATE (`account_status`) ON `claimshield_jury_demo_test`.`users` TO `claimshield_app`@`localhost`
+GRANT EXECUTE ON PROCEDURE `claimshield_jury_demo_test`.`sp_audit_clear_context` TO `claimshield_app`@`localhost`
+GRANT EXECUTE ON PROCEDURE `claimshield_jury_demo_test`.`sp_audit_set_context` TO `claimshield_app`@`localhost`
+GRANT EXECUTE ON PROCEDURE `claimshield_jury_demo_test`.`sp_record_security_event` TO `claimshield_app`@`localhost`
+GRANT EXECUTE ON PROCEDURE `claimshield_jury_demo_test`.`sp_reserve_login_attempt` TO `claimshield_app`@`localhost`
+GRANT USAGE ON *.* TO `claimshield_monitor`@`localhost`
+GRANT SELECT ON `claimshield_jury_demo_test`.`v_security_dashboard` TO `claimshield_monitor`@`localhost`
+== PHP encrypted channel verification ==
+TLS cipher: TLS_AES_256_GCM_SHA384
+TLS cipher: TLS_AES_256_GCM_SHA384
+== Private file permissions ==
+demo.env: 0600
+documents: 0700
+== Installed package and locally known updates ==
+mysql@8.4 8.4.13
+{
+  "formulae": [
+    {
+      "name": "mysql@8.4",
+      "installed_versions": [
+        "8.4.13"
+      ],
+      "current_version": "8.4.13.1",
+      "pinned": false,
+      "pinned_version": null
+    }
+  ],
+  "casks": []
+}
