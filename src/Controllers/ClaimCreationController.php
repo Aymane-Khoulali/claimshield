@@ -14,6 +14,7 @@ use ClaimShield\Services\ClaimService;
 use DomainException;
 use InvalidArgumentException;
 use Throwable;
+use ClaimShield\Views\Portal;
 
 final class ClaimCreationController
 {
@@ -87,16 +88,11 @@ final class ClaimCreationController
 
         $id = (int) $claimId;
 
-        echo '<!DOCTYPE html><html lang="en"><head>'
-            . '<meta charset="UTF-8">'
-            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>Claim Submitted | ClaimShield</title>'
-            . '</head><body>'
-            . '<main style="font-family:system-ui;max-width:600px;margin:5rem auto;padding:2rem">'
-            . '<h1>Claim submitted successfully</h1>'
-            . '<p>Your claim has been recorded and is awaiting review.</p>'
-            . '<p>Claim reference ID: <strong>' . $id . '</strong></p>'
-            . '<a href="/claims/detail?id=' . $id . '">View claim</a> · <a href="/dashboard">Return to dashboard</a>'
-            . '</main></body></html>';
+        Portal::start('Claim submitted successfully', $actor, '/claims');
+        echo '<section class="success-card"><span class="success-mark" aria-hidden="true">✓</span>'
+            . '<h2>Your claim has been recorded</h2><p>Your claim is awaiting review.</p>'
+            . '<p>Claim reference ID: <strong>' . $id . '</strong></p><div class="toolbar" style="margin-top:20px"><a class="button" href="/claims/detail?id=' . $id . '">View claim →</a>'
+            . '<a class="button secondary" href="/dashboard">Return to dashboard</a></div></section>';
+        Portal::end();
     }
 }

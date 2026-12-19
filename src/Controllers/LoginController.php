@@ -13,6 +13,7 @@ use ClaimShield\Audit\SecurityEventRecorderInterface;
 use ClaimShield\Security\CsrfToken;
 use ClaimShield\Security\LoginThrottle;
 use ClaimShield\Services\AuthenticationService;
+use ClaimShield\Views\Portal;
 
 final class LoginController
 {
@@ -115,69 +116,26 @@ final class LoginController
                 '</p>'
             : '';
 
+        Portal::head('Sign in');
+        echo '<body class="login-page"><aside class="login-side">' . Portal::brand()
+            . '<div><h2>Secure claims. Clear decisions.</h2><p>Access the ClaimShield workspace for your account.</p></div>'
+            . '<span class="side-foot">Role-based access · Audited activity</span></aside>';
         echo <<<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login | ClaimShield</title>
-    <style>
-        body {
-            font-family: system-ui, sans-serif;
-            background: #f4f6fa;
-            color: #172033;
-            display: grid;
-            place-items: center;
-            min-height: 100vh;
-            margin: 0;
-        }
-        main {
-            background: white;
-            padding: 2rem;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            width: min(360px, 90vw);
-        }
-        label {
-            display: block;
-            margin-top: 1rem;
-        }
-        input {
-            box-sizing: border-box;
-            width: 100%;
-            padding: .7rem;
-            margin-top: .3rem;
-        }
-        button {
-            width: 100%;
-            margin-top: 1.5rem;
-            padding: .8rem;
-            cursor: pointer;
-        }
-        .error {
-            color: #b91c1c;
-        }
-    </style>
-</head>
-<body>
-<main>
-    <h1>ClaimShield</h1>
-    <p>Sign in to your account</p>
+<main class="login-content"><div class="login-box">
+    <a class="back-link" href="/">← Back to home</a>
+    <h1>Welcome back</h1>
+    <p>Sign in to your ClaimShield account.</p>
     {$errorHtml}
     <form method="post" action="/login">
         <input type="hidden" name="csrf_token" value="{$csrf}">
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email"
-               autocomplete="username" required maxlength="254">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="username" required maxlength="254">
         <label for="password">Password</label>
-        <input id="password" name="password" type="password"
-               autocomplete="current-password" required>
-        <button type="submit">Sign in</button>
+        <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+        <button type="submit">Sign in →</button>
     </form>
-</main>
-</body>
-</html>
+    <p class="form-note">Access is restricted to authorized accounts.</p>
+</div></main></body></html>
 HTML;
     }
 }

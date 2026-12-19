@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+// Serve only the known public stylesheet directly when using the demo server.
+if (PHP_SAPI === 'cli-server' && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+    && ($_SERVER['REQUEST_URI'] ?? '') === '/assets/css/claimshield.css') {
+    return false;
+}
+
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
 use ClaimShield\Audit\AuditRequestScope;
@@ -35,57 +41,18 @@ $router = new Router();
  * Public landing page.
  */
 $router->get('/', static function (): void {
-    $appName = Env::get('APP_NAME', 'ClaimShield');
+    \ClaimShield\Views\Portal::head('Insurance claims');
+    echo '<body class="landing"><header class="public-nav">' . \ClaimShield\Views\Portal::brand() . '<a class="button light" href="/login">Sign in →</a></header>'
+        . '<main><section class="hero">'
+        . '<div class="hero-copy"><div class="eyebrow">Insurance claims management</div><h1>Protection you can <em>count on.</em></h1>'
+        . '<p>Submit, assess and resolve insurance claims in one secure workspace. Every role has a clear responsibility, and every critical action leaves an audit trail.</p>'
+        . '<a class="button light" href="/login">Access your workspace →</a></div>'
+        . '<div class="hero-art" aria-hidden="true"><div class="orbit"><div class="hero-shield"></div></div></div></section>'
+        . '<div class="landing-features"><article><h2>Manage your claims</h2><p>Review policy coverage, submit claims and follow decisions.</p></article>'
+        . '<article><h2>Assess with confidence</h2><p>Review assigned claims, evidence and recommendations.</p></article>'
+        . '<article><h2>Monitor security</h2><p>Manage account access and investigate recorded security events.</p></article></div></main>'
+        . '<footer class="landing-footer">ClaimShield · Insurance claims and security management</footer></body></html>';
 
-    header('Content-Type: text/html; charset=UTF-8');
-
-    ?>
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title><?= htmlspecialchars($appName, ENT_QUOTES, 'UTF-8') ?></title>
-        <style>
-            body {
-                font-family: system-ui, sans-serif;
-                margin: 0;
-                min-height: 100vh;
-                display: grid;
-                place-items: center;
-                background: #f4f6fa;
-                color: #172033;
-            }
-
-            main {
-                padding: 2.5rem;
-                background: white;
-                border: 1px solid #e2e8f0;
-                border-radius: 12px;
-                text-align: center;
-                max-width: 440px;
-            }
-
-            p {
-                color: #64748b;
-            }
-
-            a {
-                display: inline-block;
-                margin-top: 1rem;
-            }
-        </style>
-    </head>
-    <body>
-        <main>
-            <h1><?= htmlspecialchars($appName, ENT_QUOTES, 'UTF-8') ?></h1>
-            <p>Secure Insurance Claims Management System</p>
-
-            <a href="/login">Sign in</a>
-        </main>
-    </body>
-    </html>
-    <?php
 });
 
 /*
@@ -136,7 +103,14 @@ $router->post('/login', static function () use ($scope): void {
 $router->get('/dashboard', static function () use ($scope): void {
     $controller = new DashboardController(
         $scope->authentication(),
-        $scope->roleChecker('page')
+        $scope->roleChecker('page'),
+        static function (array $actor) use ($scope): array {
+            $pdo = $scope->pdo();
+            return (new \ClaimShield\Services\ClaimWorkflowService(
+                new MySqlClaimRepository($pdo), new \ClaimShield\Repositories\MySqlAccountRepository($pdo),
+                new MySqlTransactionManager($pdo), $scope->auditContext()
+            ))->list($actor, 0);
+        }
     );
 
     $controller->show();
@@ -171,7 +145,7 @@ $router->post('/claims', static function () use ($scope): void {
 
 $router->get('/claims/new', static function () use ($scope): void {
     $controller = new ClaimSubmissionController(
-        $scope->roleChecker('claim')
+        $scope->roleChecker('claim'), $scope->authentication()
     );
 
     $controller->show();
@@ -246,6 +220,10 @@ $router->get('/admin/security-events', static function () use ($scope): void {
     $controller = new SecurityEventsController($scope->securityMonitoring());
 
     $controller->index($_GET);
+});
+
+$router->get('/admin/security-monitor', static function () use ($scope): void {
+    (new SecurityEventsController($scope->securityMonitoring()))->page($_GET, $scope->authentication());
 });
 
 /*

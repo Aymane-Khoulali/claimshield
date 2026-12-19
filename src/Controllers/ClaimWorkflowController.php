@@ -44,21 +44,22 @@ final class ClaimWorkflowController
         }
         $offset = max(0, min(1000000, filter_var($query['offset'] ?? 0, FILTER_VALIDATE_INT) ?: 0));
         $claims = $this->service->list($actor, $offset);
-        Portal::start('Claims');
+        Portal::start($actor['role'] === 'CUSTOMER' ? 'My claims' : ($actor['role'] === 'ADJUSTER' ? 'Assigned claims' : 'Claims workspace'), $actor, '/claims', 'Review claim references, incident details and current status.');
         if ($actor['role'] === 'CUSTOMER') {
-            echo '<p><a href="/claims/new">Submit a claim</a> · <a href="/policies">My policies</a></p>';
+            echo '<div class="toolbar"><a class="button" href="/claims/new">+ Submit a claim</a><a class="button secondary" href="/policies">My policies</a></div>';
         }
-        echo '<div class="scroll"><table><thead><tr><th>Reference</th><th>Incident</th><th>Amount</th><th>Status</th></tr></thead><tbody>';
+        echo '<div class="table-card"><div class="panel-head"><h2>Claims</h2><span class="muted">' . count($claims) . ' on this page</span></div><div class="scroll"><table class="claims-table"><thead><tr><th>Reference</th><th>Incident</th><th>Amount</th><th>Status</th><th>Details</th></tr></thead><tbody>';
         foreach ($claims as $claim) {
             echo '<tr><td><a href="/claims/detail?id=' . (int) $claim['id'] . '">' . Portal::escape($claim['claim_number'])
-                . '</a></td><td>' . Portal::escape($claim['incident_date']) . '</td><td>'
+                . '</a><span class="cell-sub">' . Portal::escape($claim['claim_type']) . '</span></td><td>' . Portal::escape($claim['incident_date']) . '</td><td>'
                 . Portal::escape($claim['claimed_amount'] . ' ' . $claim['currency_code']) . '</td><td>'
-                . Portal::escape($claim['status']) . '</td></tr>';
+                . Portal::badge($claim['status']) . '</td><td><a href="/claims/detail?id=' . (int) $claim['id'] . '">Open →</a></td></tr>';
         }
         echo '</tbody></table></div>';
         if (!$claims) {
-            echo '<p>No claims found.</p>';
+            echo '<p class="empty">No claims found.</p>';
         }
+        echo '</div>';
         Portal::pagination('/claims', $offset, count($claims), 25);
         Portal::end();
     }
@@ -71,16 +72,18 @@ final class ClaimWorkflowController
         }
         $offset = max(0, min(1000000, filter_var($query['offset'] ?? 0, FILTER_VALIDATE_INT) ?: 0));
         $policies = $this->policies->listForCustomer($actor['id'], 25, $offset);
-        Portal::start('My policies');
-        echo '<table><tr><th>Policy ID</th><th>Reference</th><th>Status</th><th>Coverage</th><th>Valid until</th></tr>';
+        Portal::start('My policies', $actor, '/policies', 'Review your insurance coverage and policy eligibility.');
+        echo '<div class="toolbar"><a class="button" href="/claims/new">+ Submit claim</a></div><div class="table-card"><div class="scroll"><table><thead><tr><th>Policy ID</th><th>Reference</th><th>Status</th><th>Coverage</th><th>Valid until</th></tr></thead><tbody>';
         foreach ($policies as $policy) {
             echo '<tr>';
             foreach (['policy_id', 'policy_number', 'policy_status', 'coverage_limit', 'expiry_date'] as $field) {
-                echo '<td>' . Portal::escape($policy[$field]) . '</td>';
+                echo '<td>' . ($field === 'policy_status' ? Portal::badge($policy[$field]) : Portal::escape($policy[$field])) . '</td>';
             }
             echo '</tr>';
         }
-        echo '</table><a href="/claims/new">Submit claim</a>';
+        echo '</tbody></table></div>';
+        if (!$policies) { echo '<p class="empty">No policies found.</p>'; }
+        echo '</div>';
         Portal::pagination('/policies', $offset, count($policies), 25);
         Portal::end();
     }
@@ -105,18 +108,19 @@ final class ClaimWorkflowController
         }
         $this->scope->events()->record(SecurityEvent::sensitiveRecordViewed($actor['id'], 'claim', $id), $this->scope->request());
         $claim = $data['claim'];
-        Portal::start('Claim ' . $claim['claim_number']);
-        echo '<a href="/claims">All claims</a>';
-        foreach (['status', 'incident_date', 'claim_type', 'description', 'claimed_amount', 'currency_code'] as $field) {
-            echo '<p><strong>' . Portal::escape(ucwords(str_replace('_', ' ', $field))) . '</strong> '
-                . Portal::escape($claim[$field]) . '</p>';
+        Portal::start('Claim ' . $claim['claim_number'], $actor, '/claims', 'Claim details, workflow history and supporting evidence.');
+        echo '<div class="toolbar"><a href="/claims">← All claims</a>' . Portal::badge($claim['status']) . '</div><section><h2>Claim overview</h2><dl class="detail-overview">';
+        foreach (['status', 'incident_date', 'claim_type', 'claimed_amount', 'currency_code'] as $field) {
+            echo '<div><dt>' . Portal::escape(ucwords(str_replace('_', ' ', $field))) . '</dt><dd>'
+                . ($field === 'status' ? Portal::badge($claim[$field]) : Portal::escape($claim[$field])) . '</dd></div>';
         }
-        echo '<section><h2>Status history</h2><table><tr><th>Status</th><th>Date (UTC)</th><th>Reason</th></tr>';
+        echo '</dl><div class="detail-desc"><h3>Incident description</h3><p>' . Portal::escape($claim['description']) . '</p></div></section>';
+        echo '<section><h2>Status history</h2><div class="scroll"><table><thead><tr><th>Status</th><th>Date (UTC)</th><th>Reason</th></tr></thead><tbody>';
         foreach ($data['history'] as $history) {
-            echo '<tr><td>' . Portal::escape($history['new_status']) . '</td><td>' . Portal::escape($history['changed_at'])
+            echo '<tr><td>' . Portal::badge($history['new_status']) . '</td><td>' . Portal::escape($history['changed_at'])
                 . '</td><td>' . Portal::escape($history['change_reason']) . '</td></tr>';
         }
-        echo '</table></section>';
+        echo '</tbody></table></div></section>';
         if ($data['assessment'] !== null) {
             $assessment = $data['assessment'];
             echo '<section><h2>Latest assessment</h2><p>Version ' . (int) $assessment['assessment_version']
@@ -124,15 +128,17 @@ final class ClaimWorkflowController
                 . Portal::escape($assessment['findings']) . '</p><p>Recommended amount '
                 . Portal::escape($assessment['recommended_amount']) . '</p></section>';
         }
-        echo '<section><h2>Supporting documents</h2>';
+        echo '<section><h2>Supporting documents</h2><div class="documents">';
+        if (!$documents) { echo '<p class="muted">No supporting documents uploaded.</p>'; }
         foreach ($documents as $document) {
-            echo '<p><a href="/claims/document?id=' . $id . '&amp;document_id=' . (int) $document['document_id'] . '">'
-                . Portal::escape($document['original_filename']) . '</a></p>';
+            echo '<div class="document"><a href="/claims/document?id=' . $id . '&amp;document_id=' . (int) $document['document_id'] . '">'
+                . Portal::escape($document['original_filename']) . '</a><span class="muted">Download</span></div>';
         }
+        echo '</div>';
         if ($actor['role'] === 'CUSTOMER' && !in_array($claim['status'], ['APPROVED', 'REJECTED'], true)) {
             echo '<form method="post" enctype="multipart/form-data" action="/claims/document">' . Portal::csrf()
                 . '<input type="hidden" name="id" value="' . $id . '"><label>Upload evidence (PDF, JPEG, PNG, up to 5 MB)'
-                . '<input type="file" name="document" accept=".pdf,.jpeg,.jpg,.png" required></label><button>Upload</button></form>';
+                . '<input type="file" name="document" accept=".pdf,.jpeg,.jpg,.png" required></label><button>Upload evidence</button></form>';
         }
         echo '</section>';
         $this->actions($actor, $claim, $data['assessment']);

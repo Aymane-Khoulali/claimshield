@@ -31,16 +31,16 @@ final class AccountManagementController
         $actor = $this->scope->authentication()->currentUser();
         $offset = max(0, min(1000000, filter_var($query['offset'] ?? 0, FILTER_VALIDATE_INT) ?: 0));
         $accounts = $this->accounts->listAccounts(null, 25, $offset);
-        Portal::start('User administration');
+        Portal::start('User administration', $actor, '/admin/users', 'Manage staff identities, authorized roles and account status.');
         echo '<section><h2>Create staff account</h2><form method="post" action="/admin/users/create">' . Portal::csrf()
-            . '<label>Email <input name="email" type="email" maxlength="254" required></label>'
+            . '<div class="form-grid"><label>Email <input name="email" type="email" maxlength="254" required></label>'
             . '<label>Temporary password <input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></label>'
             . '<label>Role <select name="role"><option>ADJUSTER</option><option>MANAGER</option><option>ADMIN</option></select></label>'
-            . '<button>Create account</button></form></section>';
-        echo '<div class="scroll"><table><tr><th>Account</th><th>Role and status</th></tr>';
+            . '</div><button>Create account</button></form></section>';
+        echo '<div class="table-card"><div class="panel-head"><h2>Account directory</h2><span class="muted">' . count($accounts) . ' on this page</span></div><div class="scroll"><table><thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Manage access</th></tr></thead><tbody>';
         foreach ($accounts as $account) {
             $id = (int) $account['id'];
-            echo '<tr><td>' . Portal::escape($account['email']) . '<br>ID ' . $id . '</td><td>';
+            echo '<tr class="account-row"><td>' . Portal::escape($account['email']) . '<span class="cell-sub">Account ID ' . $id . '</span></td><td>' . Portal::badge($account['role']) . '</td><td>' . Portal::badge($account['status']) . '</td><td>';
             if ($id === $actor['id']) {
                 echo 'Current administrator';
             } else {
@@ -57,7 +57,7 @@ final class AccountManagementController
             }
             echo '</td></tr>';
         }
-        echo '</table></div>';
+        echo '</tbody></table></div></div>';
         Portal::pagination('/admin/users', $offset, count($accounts), 25);
         Portal::end();
     }

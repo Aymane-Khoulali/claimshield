@@ -1,0 +1,5 @@
+PASS role dashboard and permitted navigation: CUSTOMER
+PASS role dashboard and permitted navigation: ADJUSTER
+PASS role dashboard and permitted navigation: MANAGER
+PASS role dashboard and permitted navigation: ADMIN
+PASS public styles, role-specific dashboards, monitor filters, denied access and original JSON API
