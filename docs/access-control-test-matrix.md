@@ -2,7 +2,7 @@
 
 **Project:** Insurance Claims Management System  
 **Owner:** Ghizlane Chahid — Security Testing & Access Control  
-**Status:** Authorization policy confirmed by technical lead; test design not yet executed  
+**Status:** Original access-control test design; implemented policy verified in the final workflow and security tests
 **Related requirements:** FR-01–FR-09, SR-02–SR-05, SR-08–SR-09  
 **Source documents:** `docs/system-requirements.md`, `docs/architecture.md`
 
@@ -12,7 +12,7 @@ Verify that every protected operation authenticates its caller, checks the calle
 
 The role permissions below are based on Aymane Khoulali's explicit confirmation on 7 November 2026. The permitted workflows are established; precise routes, schema fields, and status transitions remain implementation details. All records and identities used in testing must be fictional.
 
-## 2. Proposed role permission matrix
+## 2. Approved role permission matrix
 
 Legend: **Allow** = authorized within the stated scope; **Deny** = request rejected; **Conditional** = permitted only after ownership, assignment, or workflow checks.
 
@@ -50,7 +50,7 @@ Legend: **Allow** = authorized within the stated scope; **Deny** = request rejec
 - `anonymous`: no authenticated session.
 - `claim_pending`: a claim in a state eligible for managerial decision; `claim_final`: already decided.
 
-Use stable synthetic fixture IDs, preserve a known initial state, and reset mutable fixtures between tests. The precise URLs, tables, and response formats will be filled in when the PHP routes and schema exist.
+Use stable synthetic fixture IDs, preserve a known initial state, and reset mutable fixtures between tests. The implemented routes are listed in [workflow implementation](workflow-implementation.md); observed HTTP results are retained in [final scoped workflow evidence](../evidence/final/http-workflow-scoped.txt) and [HTTP audit evidence](../evidence/final/http-audit.txt).
 
 ## 4. Authorization test scenarios
 
@@ -98,7 +98,7 @@ For each implemented case, record: test ID; build/commit; fixture identities and
 
 Do not capture real personal information, passwords, session cookies, database secrets, or exploit payloads outside the authorized lab evidence set.
 
-## 6. Remaining implementation questions
+## 6. Historical implementation questions (resolved or superseded)
 
 1. Which claim states permit supporting-document uploads, assessments, reassignments, and decisions?
 2. Which audit-event fields and application endpoints will be exposed, and which test fixture seeding strategy will be used?

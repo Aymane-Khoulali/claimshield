@@ -1,5 +1,7 @@
 # ClaimShield — Phase 2A: Core MySQL Database Implementation
 
+> **Historical phase record.** The implemented schema and final ERD are documented in [Final physical schema](final-physical-schema.md). November draft language and original approval/evidence records below are preserved for provenance and do not describe outstanding implementation work.
+
 **Owner:** Asaad — Database Design & Data Protection (Issue #2)
 **Target:** MySQL **8.4** / InnoDB / `utf8mb4_0900_ai_ci`
 **Scope:** core tables, fictional fixture data, relational verification

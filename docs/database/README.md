@@ -1,3 +1,9 @@
+# ClaimShield — Database design documentation
+
+**Final implementation:** [Final physical entity-relationship model and data dictionary](final-physical-schema.md) · [Editable final ERD](diagrams/claimshield-erd-final.drawio) · [Classification, ownership, CIA and threat analysis](data-classification.md). The original November review materials below are retained as design history, not as the final physical schema.
+
+---
+
 # ClaimShield — Revised Database Design Review Package
 
 **Version:** 2.1 · 9 November 2026 (coordination edits to Asaad’s v2 design)  

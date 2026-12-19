@@ -1,5 +1,7 @@
 # ClaimShield — Database Design (Revised ERD Review Draft)
 
+> **Historical phase record.** The implemented schema and final ERD are documented in [Final physical schema](final-physical-schema.md). November draft language and original approval/evidence records below are preserved for provenance and do not describe outstanding implementation work.
+
 **Version:** 2.1 · 9 November 2026 (coordination edits to v2)  
 **Status:** Core model accepted as implementation baseline; logging schema still pending Heba; NOT yet an executable/validated MySQL schema  
 **Target:** MySQL 8.4 / InnoDB / `utf8mb4`, accessed through PHP PDO prepared statements  
