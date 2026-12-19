@@ -7,7 +7,7 @@ namespace ClaimShield\Middleware;
 use ClaimShield\Services\AuthenticationService;
 use ClaimShield\Security\ApplicationRole;
 
-final class RoleMiddleware
+final class RoleMiddleware implements RoleCheckerInterface
 {
     public function __construct(
         private readonly AuthenticationService $auth

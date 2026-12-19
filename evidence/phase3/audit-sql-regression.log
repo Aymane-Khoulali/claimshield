@@ -1,0 +1,268 @@
+== ClaimShield audit test run: 2026-12-04 19:28:52 UTC
+== Server: 8.4.6  Database: claimshield_audit_test
+
+-- Setup (Asaad's Phase 2A schema + seeds, then the audit layer)
+PASS  S01  seeds loaded before the audit layer: audit tables start empty
+PASS  S02  34 triggers installed
+
+-- A. Authorized actions produce the expected business audit records
+PASS  A01  customer claim submission: LAST_INSERT_ID() still returns the new claim id
+PASS  A02  CLAIM_CREATED row with verified actor, role and context
+PASS  A03  claim description redacted (listed, value not stored)
+PASS  A04  manager status change -> CLAIM_STATUS_CHANGED with old/new status codes
+PASS  A05  technical-only update (row_version) creates no audit row
+PASS  A06  adjuster assessment -> ASSESSMENT_RECORDED, findings redacted, claimed amount captured
+PASS  A07  assessment modification -> ASSESSMENT_MODIFIED audit row
+PASS  A08  ... and a HIGH DATA_INTEGRITY security event linked to it
+PASS  A09  customer phone change: field listed and redacted, no values stored
+PASS  A10  phone number appears nowhere in the audit tables
+PASS  A11  password change -> PASSWORD_CHANGED, password_hash redacted
+PASS  A12  no password hash ($2y$) stored anywhere in audit_logs or security_events
+PASS  A13  ... and a PASSWORD_CHANGED security event for the account
+PASS  A14  admin creates a user -> USER_CREATED, e-mail and hash redacted
+PASS  A15  admin assigns ADJUSTER role -> ROLE_ASSIGNED audit row with role code
+PASS  A16  ... and a HIGH ACCOUNT_ADMIN security event
+PASS  A17  ADMIN role assignment is CRITICAL
+PASS  A18  role revocation -> ROLE_REVOKED audit + security event
+PASS  A19  account lock by admin -> ACCOUNT_STATUS_CHANGED with old/new status
+PASS  A20  document upload -> DOCUMENT_UPLOADED, storage key and file name redacted
+PASS  A21  soft delete -> DOCUMENT_DELETED
+PASS  A22  hard delete -> DOCUMENT_PURGED audit row and RECORD_HARD_DELETED event
+
+-- B. Context trust: identity is only taken from the application account
+PASS  B01  admin console change with forged context -> UNTRUSTED, no actor, claimed id kept
+PASS  B02  ... and a HIGH DATA_CHANGE_WITHOUT_APP_CONTEXT event
+PASS  B03  application context with unknown user -> INVALID + WARNING event
+PASS  B04  no context (e.g. forgotten sp_audit_set_context) -> MISSING
+
+-- C. Application security events (sp_record_security_event)
+PASS  C01  login failures recorded with AUTHENTICATION/WARNING/FAILURE
+PASS  C02  identifier normalized and stored only as SHA-256
+PASS  C03  raw login identifiers stored nowhere
+PASS  C04  query string removed from request_path, secret-looking details redacted
+PASS  C05  ADMIN denied on claim data is escalated to HIGH
+PASS  C06  adjuster denials on a claim reassigned to someone else are recorded
+PASS  C07  application cannot forge database-only events (ROLE_ASSIGNED) (ERROR 1644)
+PASS  C08  unknown event types are rejected (ERROR 1644)
+PASS  C09  unknown user id is not stored as a reference (no FK error)
+
+-- D. Aborted transactions
+PASS  D01  rolled-back change leaves no audit row (the change never happened)
+PASS  D02  security event written after ROLLBACK is kept
+PASS  D03  security event written INSIDE a rolled-back transaction is lost (why PHP must log after ROLLBACK)
+
+-- E. Protection of the audit tables
+PASS  E01  app cannot INSERT into audit_logs (ERROR 1142)
+PASS  E02  app cannot INSERT into security_events (ERROR 1142)
+PASS  E03  app cannot UPDATE audit_logs (ERROR 1142)
+PASS  E04  app cannot DELETE from security_events (ERROR 1142)
+PASS  E05  app cannot TRUNCATE audit_logs (ERROR 1142)
+PASS  E06  app cannot read audit_logs directly (ERROR 1142)
+PASS  E07  app cannot call internal writer sp_audit_write (ERROR 1370)
+PASS  E08  app cannot drop the audit triggers (ERROR 1142)
+PASS  E09  app cannot read administrator dashboard (ERROR 1142)
+PASS  E10  even an administrator cannot UPDATE audit_logs (ERROR 1644)
+PASS  E11  even an administrator cannot DELETE recent audit_logs rows (ERROR 1644)
+PASS  E12  even an administrator cannot DELETE recent security_events (ERROR 1644)
+PASS  E13  app account holds no table privilege on audit_logs/security_events
+
+-- F. Investigation queries
+PASS  F00  investigation_queries.sql runs without error
+PASS  F01  Q01 detects brute force on Alice's identifier
+PASS  F02  Q02 detects spraying from 10.66.0.66
+PASS  F03  Q03 flags Alice's success after 6 failures
+PASS  F05  Q05 flags the adjuster's repeated denials
+PASS  F06  Q06 lists the ADMIN's attempt on claim data
+PASS  F07  Q07 lists the 3 attempts on a claim not assigned to the adjuster
+PASS  F09  Q09 lists 3 role changes
+PASS  F10  Q10 flags the ADMIN-role assignment
+PASS  F12b  Q12b flags the assessment far above the claimed amount
+PASS  F12c  Q12c flags the approval made outside the app (no manager actor)
+PASS  F12d  Q12d lists the modified assessment and the hard delete
+PASS  F14  Q14 lists the 3 changes without trusted context
+PASS  F16  Q16 timeline for adjuster 21 merges both tables (5 events + 2 audit rows)
+
+== Investigation query output
++---------------------------------------------------------+
+| section                                                 |
++---------------------------------------------------------+
+| Q01 Brute force: repeated login failures on one account |
++---------------------------------------------------------+
++----------------------+----------+------------+----------------------------+----------------------------+
+| account              | failures | source_ips | first_failure_utc          | last_failure_utc           |
++----------------------+----------+------------+----------------------------+----------------------------+
+| unknown:bf77e5c06257 |        6 |          1 | 2026-12-04 19:28:54.065424 | 2026-12-04 19:28:54.231900 |
++----------------------+----------+------------+----------------------------+----------------------------+
++--------------------------------------------------------+
+| section                                                |
++--------------------------------------------------------+
+| Q02 Password spraying: one IP failing on many accounts |
++--------------------------------------------------------+
++------------+-------------------+----------+----------------------------+----------------------------+
+| source_ip  | accounts_targeted | failures | first_failure_utc          | last_failure_utc           |
++------------+-------------------+----------+----------------------------+----------------------------+
+| 10.66.0.66 |                 3 |        8 | 2026-12-04 19:28:54.065424 | 2026-12-04 19:28:54.331970 |
++------------+-------------------+----------+----------------------------+----------------------------+
++-------------------------------------------------------------------------+
+| section                                                                 |
++-------------------------------------------------------------------------+
+| Q03 Successful login right after several failures (possible compromise) |
++-------------------------------------------------------------------------+
++----------+----------------------------+---------+----------------+------------+-----------------+-------------+
+| event_id | success_utc                | user_id | user_role_code | source_ip  | failures_before | failure_ips |
++----------+----------------------------+---------+----------------+------------+-----------------+-------------+
+|       18 | 2026-12-04 19:28:54.264732 |      11 | CUSTOMER       | 10.66.0.66 |               6 |           1 |
++----------+----------------------------+---------+----------------+------------+-----------------+-------------+
++--------------------------------+
+| section                        |
++--------------------------------+
+| Q04 Locked or blocked accounts |
++--------------------------------+
++-------------------------------------------------------------+
+| section                                                     |
++-------------------------------------------------------------+
+| Q05 Repeated access denials by one user (privilege probing) |
++-------------------------------------------------------------+
++---------+----------------+---------+---------------------------------------+----------------+---------------------------------+----------------------------+----------------------------+
+| user_id | user_role_code | denials | event_types                           | resource_types | reasons                         | first_utc                  | last_utc                   |
++---------+----------------+---------+---------------------------------------+----------------+---------------------------------+----------------------------+----------------------------+
+|      21 | ADJUSTER       |       4 | ACCESS_DENIED,INVALID_WORKFLOW_ACTION | claim          | NOT_ASSIGNED,ROLE_CANNOT_DECIDE | 2026-12-04 19:28:54.462299 | 2026-12-04 19:28:54.680532 |
++---------+----------------+---------+---------------------------------------+----------------+---------------------------------+----------------------------+----------------------------+
++------------------------------------------------------+
+| section                                              |
++------------------------------------------------------+
+| Q06 Administrators attempting to reach business data |
++------------------------------------------------------+
++----------------------------+---------+---------------+----------+---------------+-------------+--------------------+--------------+------------+
+| occurred_at                | user_id | event_type    | severity | resource_type | resource_id | reason_code        | request_path | source_ip  |
++----------------------------+---------+---------------+----------+---------------+-------------+--------------------+--------------+------------+
+| 2026-12-04 19:28:54.428271 |      41 | ACCESS_DENIED | HIGH     | claim         |         302 | ROLE_NOT_PERMITTED | /claims/302  | 10.10.0.41 |
++----------------------------+---------+---------------+----------+---------------+-------------+--------------------+--------------+------------+
++------------------------------------------------------+
+| section                                              |
++------------------------------------------------------+
+| Q07 Adjusters attempting claims not assigned to them |
++------------------------------------------------------+
++----------------------------+---------+---------------+-------------+--------------+--------------+------------+
+| occurred_at                | user_id | resource_type | resource_id | reason_code  | request_path | source_ip  |
++----------------------------+---------+---------------+-------------+--------------+--------------+------------+
+| 2026-12-04 19:28:54.531513 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
+| 2026-12-04 19:28:54.497404 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
+| 2026-12-04 19:28:54.462299 |      21 | claim         |         303 | NOT_ASSIGNED | /claims/303  | 10.10.0.21 |
++----------------------------+---------+---------------+-------------+--------------+--------------+------------+
++-------------------------------------------------+
+| section                                         |
++-------------------------------------------------+
+| Q08 Unauthenticated scanning of protected pages |
++-------------------------------------------------+
++----------------------------------------------------+
+| section                                            |
++----------------------------------------------------+
+| Q09 Role changes (who changed which role for whom) |
++----------------------------------------------------+
++----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------+
+| occurred_at                | event_type    | severity | changed_by | changed_by_role | target_user_id | role_code | context_status | db_account                |
++----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------+
+| 2026-12-04 19:28:53.745763 | ROLE_REVOKED  | HIGH     |         41 | ADMIN           |             61 | ADJUSTER  | TRUSTED        | claimshield_app@localhost |
+| 2026-12-04 19:28:53.702718 | ROLE_ASSIGNED | CRITICAL |         41 | ADMIN           |             62 | ADMIN     | TRUSTED        | claimshield_app@localhost |
+| 2026-12-04 19:28:53.641342 | ROLE_ASSIGNED | HIGH     |         41 | ADMIN           |             61 | ADJUSTER  | TRUSTED        | claimshield_app@localhost |
++----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------+
++-----------------------------------+
+| section                           |
++-----------------------------------+
+| Q10 Possible privilege escalation |
++-----------------------------------+
++----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------------------+
+| occurred_at                | event_type    | severity | changed_by | actor_role_code | target_user_id | role_code | context_status | reasons                               |
++----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------------------+
+| 2026-12-04 19:28:53.702718 | ROLE_ASSIGNED | CRITICAL |         41 | ADMIN           |             62 | ADMIN     | TRUSTED        | administrator role or self-assignment |
++----------------------------+---------------+----------+------------+-----------------+----------------+-----------+----------------+---------------------------------------+
++-----------------------------------------+
+| section                                 |
++-----------------------------------------+
+| Q11 Account status and password changes |
++-----------------------------------------+
++----------------------------+------------------------+----------------+------------+-----------------+------------+------------+----------------+------+
+| occurred_at                | event_type             | target_user_id | changed_by | actor_role_code | old_status | new_status | context_status | flag |
++----------------------------+------------------------+----------------+------------+-----------------+------------+------------+----------------+------+
+| 2026-12-04 19:28:53.794586 | ACCOUNT_STATUS_CHANGED |             22 |         41 | ADMIN           | active     | locked     | TRUSTED        | NULL |
+| 2026-12-04 19:28:53.533824 | PASSWORD_CHANGED       |             11 |         11 | CUSTOMER        | NULL       | NULL       | TRUSTED        | NULL |
++----------------------------+------------------------+----------------+------------+-----------------+------------+------------+----------------+------+
++----------------------------------------------+
+| section                                      |
++----------------------------------------------+
+| Q12a Claimed amount changed after submission |
++----------------------------------------------+
++----------------------------------------------------------------+
+| section                                                        |
++----------------------------------------------------------------+
+| Q12b Assessments recommending far more than the claimed amount |
++----------------------------------------------------------------+
++----------------------------+----------+----------+-----------------+----------+----------------+--------------------+
+| occurred_at                | claim_id | assessor | actor_role_code | decision | claimed_amount | recommended_amount |
++----------------------------+----------+----------+-----------------+----------+----------------+--------------------+
+| 2026-12-04 19:28:53.443645 |      302 |       21 | ADJUSTER        | NULL     |        2500.00 |           60000.00 |
+| 2026-12-04 19:28:53.394860 |      302 |       21 | ADJUSTER        | APPROVE  |        2500.00 |           45000.00 |
++----------------------------+----------+----------+-----------------+----------+----------------+--------------------+
++----------------------------------------------------------------+
+| section                                                        |
++----------------------------------------------------------------+
+| Q12c Claim decisions (APPROVED/REJECTED) not made by a manager |
++----------------------------------------------------------------+
++----------------------------+----------+---------------+-----------------+----------------+----------------+--------------+------------+
+| occurred_at                | claim_id | actor_user_id | actor_role_code | context_status | db_account     | old_status   | new_status |
++----------------------------+----------+---------------+-----------------+----------------+----------------+--------------+------------+
+| 2026-12-04 19:28:53.945995 |      302 |          NULL | NULL            | UNTRUSTED      | root@localhost | UNDER_REVIEW | APPROVED   |
++----------------------------+----------+---------------+-----------------+----------------+----------------+--------------+------------+
++----------------------------------------------+
+| section                                      |
++----------------------------------------------+
+| Q12d Modified assessments and hard deletions |
++----------------------------------------------+
++----------------------------+---------------------+---------------+-------------+-------------------+---------------+-----------------+----------------+---------------------------+------------------------+
+| occurred_at                | event_type          | resource_type | resource_id | table_name        | actor_user_id | actor_role_code | context_status | db_account                | changed_fields         |
++----------------------------+---------------------+---------------+-------------+-------------------+---------------+-----------------+----------------+---------------------------+------------------------+
+| 2026-12-04 19:28:53.926263 | RECORD_HARD_DELETED | document      |         803 | claim_documents   |            31 | MANAGER         | TRUSTED        | claimshield_app@localhost | NULL                   |
+| 2026-12-04 19:28:53.443645 | ASSESSMENT_MODIFIED | assessment    |         605 | claim_assessments |            21 | ADJUSTER        | TRUSTED        | claimshield_app@localhost | ["recommended_amount"] |
++----------------------------+---------------------+---------------+-------------+-------------------+---------------+-----------------+----------------+---------------------------+------------------------+
++--------------------------------------------------------------------------+
+| section                                                                  |
++--------------------------------------------------------------------------+
+| Q13 Unusual volume of claim changes by one user (today vs daily average) |
++--------------------------------------------------------------------------+
++-------------------------------------------------------+
+| section                                               |
++-------------------------------------------------------+
+| Q14 Data changes made outside the application context |
++-------------------------------------------------------+
++----------------------------+----------------+---------------------------+-----------------------+----------------------+------------+-----------+----------+
+| occurred_at                | context_status | db_account                | claimed_actor_user_id | event_type           | table_name | record_id | claim_id |
++----------------------------+----------------+---------------------------+-----------------------+----------------------+------------+-----------+----------+
+| 2026-12-04 19:28:54.024906 | MISSING        | claimshield_app@localhost |                  NULL | CLAIM_UPDATED        | claims     |       301 |      301 |
+| 2026-12-04 19:28:53.987066 | INVALID        | claimshield_app@localhost |                   999 | CLAIM_UPDATED        | claims     |       301 |      301 |
+| 2026-12-04 19:28:53.945995 | UNTRUSTED      | root@localhost            |                    31 | CLAIM_STATUS_CHANGED | claims     |       302 |      302 |
++----------------------------+----------------+---------------------------+-----------------------+----------------------+------------+-----------+----------+
++-------------------------------------------------------------+
+| section                                                     |
++-------------------------------------------------------------+
+| Q15 High-severity events outside working hours (local time) |
++-------------------------------------------------------------+
++----------------------------+---------------------------------+----------+---------+----------------+----------------+---------------+-------------+------------+
+| local_time                 | event_type                      | severity | user_id | user_role_code | target_user_id | resource_type | resource_id | source_ip  |
++----------------------------+---------------------------------+----------+---------+----------------+----------------+---------------+-------------+------------+
+| 2026-12-04 20:28:54.428271 | ACCESS_DENIED                   | HIGH     |      41 | ADMIN          |           NULL | claim         |         302 | 10.10.0.41 |
+| 2026-12-04 20:28:53.945995 | DATA_CHANGE_WITHOUT_APP_CONTEXT | HIGH     |    NULL | NULL           |           NULL | NULL          |        NULL | NULL       |
+| 2026-12-04 20:28:53.926263 | RECORD_HARD_DELETED             | HIGH     |      31 | MANAGER        |           NULL | document      |         803 | NULL       |
+| 2026-12-04 20:28:53.794586 | ACCOUNT_STATUS_CHANGED          | HIGH     |      41 | ADMIN          |             22 | user          |          22 | NULL       |
+| 2026-12-04 20:28:53.745763 | ROLE_REVOKED                    | HIGH     |      41 | ADMIN          |             61 | role          |           2 | NULL       |
+| 2026-12-04 20:28:53.702718 | ROLE_ASSIGNED                   | CRITICAL |      41 | ADMIN          |             62 | role          |           4 | NULL       |
+| 2026-12-04 20:28:53.641342 | ROLE_ASSIGNED                   | HIGH     |      41 | ADMIN          |             61 | role          |           2 | NULL       |
+| 2026-12-04 20:28:53.443645 | ASSESSMENT_MODIFIED             | HIGH     |      21 | ADJUSTER       |           NULL | assessment    |         605 | NULL       |
++----------------------------+---------------------------------+----------+---------+----------------+----------------+---------------+-------------+------------+
++---------------------------------------------------------+
+| section                                                 |
++---------------------------------------------------------+
+| Q16 Timeline for @investigate_user_id / @investigate_ip |
++---------------------------------------------------------+
+
+== RESULT: 67 passed, 0 failed
