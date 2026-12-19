@@ -26,4 +26,6 @@ Built with PHP and MySQL, the project focuses on implementing role-based access 
 
 [Application integration and demonstration](docs/workflow-implementation.md) · [Final database design and ERD](docs/database/final-physical-schema.md) · [Audit implementation](docs/audit-implementation.md) · [Security test plan](docs/security-test-plan.md)
 
+The role-specific web workspaces include claim status summaries, account management and a visual security event monitor. The JSON monitoring API remains available separately.
+
 [Final security assessment](docs/final-security-assessment.md) · [Reproducible security demonstration and setup](docs/reproduce-security-demo.md)

@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace ClaimShield\Controllers;
 
 use ClaimShield\Middleware\RoleCheckerInterface;
-use ClaimShield\Security\CsrfToken;
 use ClaimShield\Services\AuthenticationService;
+use ClaimShield\Views\Portal;
 
 final class DashboardController
 {
     public function __construct(
         private readonly AuthenticationService $auth,
-        private readonly RoleCheckerInterface $roles
+        private readonly RoleCheckerInterface $roles,
+        private readonly ?\Closure $claimList = null
     ) {
     }
 
@@ -45,118 +46,55 @@ final class DashboardController
             return;
         }
 
-        $role = htmlspecialchars(
-            $user['role'],
-            ENT_QUOTES,
-            'UTF-8'
-        );
-
-        $userId = (int) $user['id'];
-
-        $csrfToken = htmlspecialchars(
-            CsrfToken::generate(),
-            ENT_QUOTES,
-            'UTF-8'
-        );
-
-        $navigation = match ($user['role']) {
-            'CUSTOMER' => '<p><a href="/policies">My policies</a> · <a href="/claims">My claims</a> · <a href="/claims/new">Submit claim</a></p>',
-            'ADJUSTER', 'MANAGER' => '<p><a href="/claims">Claims</a></p>',
-            'ADMIN' => '<p><a href="/admin/users">User administration</a> · <a href="/admin/security-events">Security events</a></p>',
-            default => '',
+        $role = $user['role'];
+        [$heading, $description, $primary, $primaryLabel, $links] = match ($role) {
+            'CUSTOMER' => ['Your insurance workspace', 'View your policies, submit an insurance claim and track its progress.', '/claims/new', 'Submit claim', [
+                ['/policies', 'My policies', 'Review coverage and policy eligibility.'], ['/claims', 'My claims', 'Follow submitted claims and decisions.'], ['/claims/new', 'New claim', 'Record an incident under an eligible policy.']]],
+            'ADJUSTER' => ['Your assessment workspace', 'Review assigned claims, inspect supporting evidence and record recommendations.', '/claims', 'View assigned claims', [
+                ['/claims', 'Assigned claims', 'Open your assigned cases and record assessments.']]],
+            'MANAGER' => ['Claims operations', 'Review the claims portfolio, assign adjusters and make final decisions.', '/claims', 'Open claims workspace', [
+                ['/claims', 'Claims workspace', 'Review the portfolio, assignments and decisions.']]],
+            'ADMIN' => ['Security administration', 'Manage user access and investigate security events. Claims remain outside the administrator role.', '/admin/security-monitor', 'Open security monitor', [
+                ['/admin/users', 'User administration', 'Create staff accounts and manage roles and status.'], ['/admin/security-monitor', 'Security events', 'Review recorded events, severity and outcomes.']]],
         };
-
-        header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store');
-
-        echo <<<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard | ClaimShield</title>
-    <style>
-        body {
-            font-family: system-ui, sans-serif;
-            background: #f4f6fa;
-            color: #172033;
-            display: grid;
-            place-items: center;
-            min-height: 100vh;
-            margin: 0;
+        Portal::start('ClaimShield Dashboard', $user, '/dashboard', 'Overview of your authorized workspace.');
+        echo '<section class="dashboard-hero"><div><div class="eyebrow">' . Portal::escape($role) . ' WORKSPACE</div><h2>'
+            . Portal::escape($heading) . '</h2><p>' . Portal::escape($description) . '</p></div><a class="button light" href="' . $primary . '">' . $primaryLabel . ' →</a></section>';
+        if (count($links) > 1 || $this->claimList === null) {
+            echo '<div class="tile-grid">';
+            foreach ($links as [$url, $label, $detail]) {
+                echo '<a class="tile" href="' . $url . '"><h3>' . $label . '</h3><p>' . $detail . '</p><span class="tile-action">Open →</span></a>';
+            }
+            echo '</div>';
         }
-
-        main {
-            background: white;
-            padding: 2rem;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            width: min(480px, 90vw);
+        if ($role !== 'ADMIN' && $this->claimList !== null) {
+            $claims = ($this->claimList)($user);
+            $counts = ['SUBMITTED' => 0, 'UNDER_REVIEW' => 0, 'RECOMMENDED' => 0, 'APPROVED' => 0, 'REJECTED' => 0];
+            foreach ($claims as $claim) {
+                if (isset($counts[$claim['status']])) {
+                    $counts[$claim['status']]++;
+                }
+            }
+            echo '<div class="panel-head"><h2>Claim status breakdown</h2><span class="muted">Latest ' . count($claims) . ' accessible claims (up to 25)</span></div><div class="tile-grid status-grid">';
+            foreach ($counts as $status => $count) {
+                echo '<div class="tile">' . Portal::badge($status) . '<div class="metric">' . $count . '</div></div>';
+            }
+            echo '</div>';
+            echo '<section class="panel"><div class="panel-head"><h2>Recent claims</h2><a href="/claims">View all →</a></div>';
+            if (!$claims) {
+                echo '<p class="empty">No claims in your workspace yet.</p>';
+            } else {
+                echo '<div class="scroll"><table><thead><tr><th>Reference</th><th>Claim type</th><th>Amount</th><th>Status</th></tr></thead><tbody>';
+                foreach (array_slice($claims, 0, 5) as $claim) {
+                    echo '<tr><td><a href="/claims/detail?id=' . (int) $claim['id'] . '">' . Portal::escape($claim['claim_number']) . '</a></td><td>'
+                        . Portal::escape($claim['claim_type']) . '</td><td>' . Portal::escape($claim['claimed_amount'] . ' ' . $claim['currency_code'])
+                        . '</td><td>' . Portal::badge($claim['status']) . '</td></tr>';
+                }
+                echo '</tbody></table></div>';
+            }
+            echo '</section>';
         }
-
-        .role {
-            display: inline-block;
-            padding: .4rem .8rem;
-            background: #e0e7ff;
-            border-radius: 6px;
-            font-weight: 600;
-        }
-
-        .logout-form {
-            margin-top: 2rem;
-            padding-top: 1.5rem;
-            border-top: 1px solid #e2e8f0;
-        }
-
-        .logout-button {
-            background: #172033;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            padding: .75rem 1.25rem;
-            font: inherit;
-            cursor: pointer;
-        }
-
-        .logout-button:hover {
-            background: #334155;
-        }
-    </style>
-</head>
-<body>
-<main>
-    <h1>ClaimShield Dashboard</h1>
-
-    <p>Authentication successful.</p>
-
-    <p>Account ID: {$userId}</p>
-
-    <p>Role: <span class="role">{$role}</span></p>
-
-    {$navigation}
-
-    <form
-        class="logout-form"
-        method="post"
-        action="/logout"
-    >
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="{$csrfToken}"
-        >
-
-        <button
-            class="logout-button"
-            type="submit"
-        >
-            Sign out
-        </button>
-    </form>
-</main>
-</body>
-</html>
-HTML;
+        Portal::end();
     }
 }

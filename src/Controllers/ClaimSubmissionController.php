@@ -6,11 +6,14 @@ namespace ClaimShield\Controllers;
 
 use ClaimShield\Middleware\RoleCheckerInterface;
 use ClaimShield\Security\CsrfToken;
+use ClaimShield\Services\AuthenticationService;
+use ClaimShield\Views\Portal;
 
 final class ClaimSubmissionController
 {
     public function __construct(
-        private readonly RoleCheckerInterface $roles
+        private readonly RoleCheckerInterface $roles,
+        private readonly ?AuthenticationService $auth = null
     ) {
     }
 
@@ -38,81 +41,13 @@ final class ClaimSubmissionController
         header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store');
 
+        Portal::start('Submit an insurance claim', $this->auth?->currentUser(), '/claims/new', 'Provide the incident and policy details to start a claim.');
+        echo '<div class="form-max"><p class="notice">Only active policies belonging to your account are eligible. <a href="/policies">View my policies →</a></p><section><h2>Claim details</h2>';
         echo <<<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Submit Claim | ClaimShield</title>
-    <style>
-        body {
-            font-family: system-ui, sans-serif;
-            background: #f4f6fa;
-            color: #172033;
-            margin: 0;
-            padding: 2rem 1rem;
-        }
-        main {
-            max-width: 600px;
-            margin: auto;
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-        }
-        label {
-            display: block;
-            font-weight: 600;
-            margin-top: 1.2rem;
-        }
-        input, textarea {
-            box-sizing: border-box;
-            width: 100%;
-            padding: .75rem;
-            margin-top: .4rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font: inherit;
-        }
-        textarea {
-            min-height: 120px;
-        }
-        button {
-            margin-top: 1.5rem;
-            padding: .8rem 1.2rem;
-            border: 0;
-            border-radius: 6px;
-            background: #172033;
-            color: white;
-            font: inherit;
-        }
-        button:disabled {
-            opacity: .5;
-            cursor: not-allowed;
-        }
-        .notice {
-            background: #f1f5f9;
-            padding: 1rem;
-            border-radius: 6px;
-        }
-        a { color: #1d4ed8; }
-    </style>
-</head>
-<body>
-<main>
-    <a href="/dashboard">Back to dashboard</a>
-
-    <h1>Submit an insurance claim</h1>
-
-    <p class="notice">
-        Enter your claim details below. Only active policies
-        belonging to your account are eligible.
-    </p>
-
     <form method="post" action="/claims">
         <input type="hidden" name="csrf_token" value="{$csrf}">
 
+        <div class="form-grid"><div>
         <label for="policy_id">Policy ID</label>
         <input
             id="policy_id"
@@ -122,6 +57,7 @@ final class ClaimSubmissionController
             required
         >
 
+        </div><div>
         <label for="incident_date">Incident date</label>
         <input
             id="incident_date"
@@ -130,6 +66,7 @@ final class ClaimSubmissionController
             required
         >
 
+        </div><div class="wide">
         <label for="claim_type">Claim type</label>
         <input
             id="claim_type"
@@ -138,6 +75,7 @@ final class ClaimSubmissionController
             required
         >
 
+        </div><div class="wide">
         <label for="description">Description</label>
         <textarea
             id="description"
@@ -146,6 +84,7 @@ final class ClaimSubmissionController
             required
         ></textarea>
 
+        </div><div>
         <label for="claimed_amount">Claimed amount</label>
         <input
             id="claimed_amount"
@@ -156,13 +95,12 @@ final class ClaimSubmissionController
             required
         >
 
+        </div></div>
         <button type="submit">
             Submit claim
         </button>
-    </form>
-</main>
-</body>
-</html>
+    </form></section></div>
 HTML;
+        Portal::end();
     }
 }

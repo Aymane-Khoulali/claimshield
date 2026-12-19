@@ -13,6 +13,8 @@ bash scripts/setup-demo-db.sh
 DEMO_CONFIG="$PWD/storage/demo/$TEST_DB/demo.env" PORT=8099 bash scripts/run-demo.sh
 ```
 
+The browser interface uses a shared responsive design and role-specific navigation. The administrator opens **Security events** at `/admin/security-monitor` for the visual severity summary, event filters and expandable event details. The original read-only JSON endpoint remains `/admin/security-events`; both go through the same audited monitoring service.
+
 The private demo.env contains the common fictional login password in CLAIMSHIELD_DEMO_PASSWORD. Accounts are Alice and Bob (customers), Jordan and Casey (adjusters), Morgan (manager), Taylor (administrator), with addresses such as alice.customer@example.invalid. The live demo uses a fresh, scoped database rather than the incomplete historical local database.
 
 ## Test and investigation commands
@@ -23,6 +25,7 @@ A separate verification database created with AUDIT_TEST_PRIVILEGES=true support
 |---|---|
 | Full live suite | bash scripts/run-live-tests.sh with ADMIN_CNF, DEMO_CONFIG and INVESTIGATOR_CNF on the verification database |
 | Native role and controlled SQL injection | bash scripts/security-lab.sh with ADMIN_CNF, a new LAB_DB ending in _test, and DB_TLS_CA |
+| UI and monitoring navigation | Source the disposable demo.env, set BASE_URL and run python3 scripts/ui-http-smoke.py. |
 | Application HTTP workflow | Source demo.env, supply ADMIN_CNF and BASE_URL for the running verification server, then python3 scripts/workflow-http-smoke.py |
 | HTTP audit smoke | Existing scripts/http-audit-smoke.sh with fixture credentials, investigator file, TEST_DB and BASE_URL |
 | Incident investigation | Source demo.env and supply ADMIN_CNF, INVESTIGATOR_CNF, INCIDENT_CLAIM_ID from the HTTP workflow, and BASE_URL. python3 scripts/incident-drill.py creates a fictional adjuster, probes forbidden resources, demonstrates out-of-context privileged activity, restores the amount and disables the account. |

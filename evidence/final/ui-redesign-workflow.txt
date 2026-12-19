@@ -1,0 +1,36 @@
+PASS anonymous claims denied: 401
+PASS login alice.customer: 303
+PASS login bob.customer: 303
+PASS login morgan.manager: 303
+PASS login jordan.adjuster: 303
+PASS login casey.adjuster: 303
+PASS login taylor.admin: 303
+PASS customer policies: 200
+PASS submit claim: 201
+PASS owner claim detail: 200
+PASS untrusted claim description escaped
+PASS cross-customer claim denied: 403
+PASS unassigned adjuster denied: 403
+PASS administrator claim denied: 403
+PASS upload evidence: 303
+PASS download own evidence: 200
+PASS cross-customer document denied: 403
+PASS assign: 303
+PASS assigned adjuster claim: 200
+PASS assigned adjuster document: 200
+PASS assess: 303
+PASS assign: 303
+PASS former adjuster claim denied: 403
+PASS former adjuster document denied: 403
+PASS assess: 303
+PASS decide: 303
+PASS customer sees final decision: 200
+PASS manager denied administration: 403
+PASS administrator account list: 200
+PASS administrator creates staff: 303
+PASS staff login before role change: 303
+PASS administrator replaces active role: 303
+PASS previous role session invalidated: 401
+PASS administrator changes staff role and status: 303
+PASS administrator monitoring: 200
+HTTP workflow verified: claim 306, document 803, account 62.

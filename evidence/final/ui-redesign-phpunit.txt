@@ -1,0 +1,8 @@
+PHPUnit 13.4.6 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.12
+Configuration: phpunit.xml
+
+Time: 00:21.578, Memory: 24.00 MB
+
+OK (296 tests, 773 assertions)
