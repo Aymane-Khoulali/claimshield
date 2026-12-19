@@ -8,7 +8,7 @@ Built with PHP and MySQL, the project focuses on implementing role-based access 
 
 **Status:** Application and all ten database security phases verified in an isolated lab.
 
-### Planned Technology Stack
+### Technology Stack
 
 `PHP` · `MySQL` · `SQL` · `PDO` · `Bootstrap` · `PHPUnit` · `GitHub Actions`
 
@@ -24,6 +24,6 @@ Built with PHP and MySQL, the project focuses on implementing role-based access 
 
 ---
 
-[Application integration and demonstration](docs/workflow-implementation.md) · [Database design](docs/database/database-design.md) · [Audit implementation](docs/audit-implementation.md) · [Security test plan](docs/security-test-plan.md)
+[Application integration and demonstration](docs/workflow-implementation.md) · [Final database design and ERD](docs/database/final-physical-schema.md) · [Audit implementation](docs/audit-implementation.md) · [Security test plan](docs/security-test-plan.md)
 
 [Final security assessment](docs/final-security-assessment.md) · [Reproducible security demonstration and setup](docs/reproduce-security-demo.md)

@@ -20,7 +20,7 @@ The controller validates the authenticated role and CSRF token on mutations. The
 
 The administrator can manage staff accounts and existing customer accounts. Role replacement revokes the old role row and appends the new one in the same transaction. Self-modification and removal of an adjuster with open assignments are denied. Staff passwords are hashed, and passwords are excluded from list results. Existing sessions are revalidated against the current role and account status on protected requests.
 
-Supporting documents are stored under storage/documents using random opaque names, a 5 MiB limit, server-detected MIME types and SHA-256 integrity verification. Downloads are attachments, never inline execution. Seeded document records contain metadata only. Document upload and database metadata are coordinated by the service. A process crash can leave a private orphan file, which requires storage reconciliation. Malware scanning is outside the implemented scope.
+Supporting documents are stored under storage/documents using random opaque names, a 5 MiB limit, server-detected MIME types and SHA-256 integrity verification. New uploads use authenticated AES-256-GCM encryption with a private key; see the [final security assessment](final-security-assessment.md). Downloads are attachments, never inline execution. Seeded document records contain metadata only. Document upload and database metadata are coordinated by the service. A process crash can leave a private orphan file, which requires storage reconciliation. Malware scanning is outside the implemented scope.
 
 The policy's active status, ownership and incident coverage dates are verified by submission. The policy carries coverage limits and deductibles, but the current workflow does not calculate insurance payouts. A recommendation amount cannot exceed the claimed amount.
 
@@ -30,7 +30,7 @@ The existing Phase 2A schema and Phase 2B audit schema remain the foundation. Th
 
 The application, monitoring and investigator identities remain distinct. The application has no direct audit-log read or delete privilege in the new grant script. A deployment with existing broader grants requires a separate review of effective privileges.
 
-The development configuration is represented by .env.example. Private database credentials are local configuration. The web front controller is public/index.php. A typical local server command is:
+The development configuration is represented by .env.example. Private database credentials are local configuration. The web front controller is public/index.php. The jury demonstration uses a freshly provisioned scoped database and private configuration; see the [reproduction guide](reproduce-security-demo.md). The lower-level local server command below is only appropriate when the intended isolated environment is already loaded:
 
 ```bash
 php -d variables_order=EGPCS -S 127.0.0.1:8099 -t public public/index.php
