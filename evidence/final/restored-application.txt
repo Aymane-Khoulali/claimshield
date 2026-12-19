@@ -1,0 +1,5 @@
+Restored database: claimshield_professor_recovered_test
+PASS restored claim 308 was APPROVED and customer obtained document 803, matching the original PDF bytes.
+PASS stored evidence starts with CSENC1 and does not contain original PDF header.
+PASS database connection TLS: TLS_AES_256_GCM_SHA384.
+PASS monitoring connection TLS: TLS_AES_256_GCM_SHA384.

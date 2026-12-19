@@ -9,6 +9,7 @@ use ClaimShield\Repositories\ClaimRepositoryInterface;
 use ClaimShield\Repositories\DocumentRepositoryInterface;
 use ClaimShield\Repositories\TransactionManagerInterface;
 use ClaimShield\Security\ClaimAccessDenied;
+use ClaimShield\Security\DocumentCipher;
 use ClaimShield\Services\ClaimDocumentService;
 use DomainException;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,7 @@ final class ClaimDocumentServiceTest extends TestCase
     private TransactionManagerInterface $transactions;
     private ClaimDocumentService $service;
     private string $directory;
+    private DocumentCipher $cipher;
 
     protected function setUp(): void
     {
@@ -30,9 +32,10 @@ final class ClaimDocumentServiceTest extends TestCase
         $this->transactions = $this->createMock(TransactionManagerInterface::class);
         $this->directory = sys_get_temp_dir() . '/claimshield-documents-' . bin2hex(random_bytes(8));
         mkdir($this->directory, 0700);
+        $this->cipher = new DocumentCipher(random_bytes(32));
         $this->service = new ClaimDocumentService(
             $this->claims, $this->documents, $this->transactions,
-            $this->createStub(AuditContextInterface::class), $this->directory
+            $this->createStub(AuditContextInterface::class), $this->directory, $this->cipher
         );
         $this->claims->method('findById')->willReturn([
             'id' => 301, 'customer_user_id' => 11, 'assigned_adjuster_id' => 21, 'status' => 'SUBMITTED',
@@ -66,7 +69,7 @@ final class ClaimDocumentServiceTest extends TestCase
     {
         $key = str_repeat('a', 64);
         $bytes = 'Synthetic document';
-        file_put_contents($this->directory . '/' . $key, $bytes);
+        file_put_contents($this->directory . '/' . $key, $this->cipher->encrypt($bytes, $key));
         $this->documents->expects(self::once())->method('findForClaim')->with(301, 801)->willReturn([
             'storage_key' => $key, 'sha256_hash' => hash('sha256', $bytes), 'original_filename' => 'evidence.pdf',
         ]);

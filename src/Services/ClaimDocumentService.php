@@ -11,6 +11,7 @@ use ClaimShield\Repositories\TransactionManagerInterface;
 use ClaimShield\Security\ClaimAccessDenied;
 use ClaimShield\Security\ClaimAuthorizationPolicy;
 use ClaimShield\Security\ClaimWorkflowPolicy;
+use ClaimShield\Security\DocumentCipher;
 use DomainException;
 use Throwable;
 
@@ -25,6 +26,7 @@ final class ClaimDocumentService
         private readonly TransactionManagerInterface $transactions,
         private readonly AuditContextInterface $audit,
         private readonly string $storage,
+        private readonly DocumentCipher $cipher,
         private readonly ClaimAuthorizationPolicy $authorization = new ClaimAuthorizationPolicy(),
         private readonly ClaimWorkflowPolicy $workflow = new ClaimWorkflowPolicy()
     ) {}
@@ -82,12 +84,22 @@ final class ClaimDocumentService
             if (!is_dir($this->storage) && !mkdir($this->storage, 0700, true) && !is_dir($this->storage)) {
                 throw new \RuntimeException('Storage unavailable.');
             }
-            if (!move_uploaded_file($tmp, $path)) {
+            $bytes = file_get_contents($tmp);
+            if ($bytes === false || strlen($bytes) !== $size || !hash_equals($hash, hash('sha256', $bytes))) {
+                throw new \RuntimeException('Unable to read upload.');
+            }
+            $encrypted = $this->cipher->encrypt($bytes, $key);
+            $handle = fopen($path, 'x+b');
+            if ($handle === false) {
                 throw new \RuntimeException('Unable to store upload.');
             }
             $moved = true;
-            if (!chmod($path, 0600)) {
-                throw new \RuntimeException('Unable to protect upload.');
+            try {
+                if (!chmod($path, 0600) || fwrite($handle, $encrypted) !== strlen($encrypted)) {
+                    throw new \RuntimeException('Unable to protect upload.');
+                }
+            } finally {
+                fclose($handle);
             }
             $this->documents->create([
                 'claim' => $claimId, 'actor' => $actor['id'], 'storage' => $key,
@@ -123,11 +135,15 @@ final class ClaimDocumentService
             throw new DomainException('Document content unavailable.');
         }
         $path = $this->storage . '/' . $key;
-        if (!is_file($path) || is_link($path) || filesize($path) > self::MAX_SIZE) {
+        if (!is_file($path) || is_link($path) || filesize($path) > self::MAX_SIZE + DocumentCipher::overhead()) {
             throw new DomainException('Document content unavailable.');
         }
-        $bytes = file_get_contents($path);
-        if ($bytes === false || !hash_equals($document['sha256_hash'], hash('sha256', $bytes))) {
+        $stored = file_get_contents($path);
+        if ($stored === false) {
+            throw new DomainException('Document content unavailable.');
+        }
+        $bytes = $this->cipher->decrypt($stored, $key);
+        if (strlen($bytes) > self::MAX_SIZE || !hash_equals($document['sha256_hash'], hash('sha256', $bytes))) {
             throw new DomainException('Document integrity verification failed.');
         }
         return ['filename' => $document['original_filename'], 'bytes' => $bytes];

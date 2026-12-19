@@ -11,6 +11,7 @@ use ClaimShield\Audit\RequestContext;
 use ClaimShield\Audit\SecurityEvent;
 use ClaimShield\Audit\SecurityEventRecorderInterface;
 use ClaimShield\Security\CsrfToken;
+use ClaimShield\Security\LoginThrottle;
 use ClaimShield\Services\AuthenticationService;
 
 final class LoginController
@@ -27,7 +28,8 @@ final class LoginController
         private readonly AuthenticationService $auth,
         ?SecurityEventRecorderInterface $events = null,
         ?RequestContext $request = null,
-        ?AuditContextInterface $auditContext = null
+        ?AuditContextInterface $auditContext = null,
+        private readonly ?LoginThrottle $throttle = null
     ) {
         $this->events = $events ?? new NullSecurityEventRecorder();
         $this->request = $request ?? RequestContext::forCli();
@@ -66,6 +68,14 @@ final class LoginController
                 $this->request
             );
             $this->render('Invalid email or password.');
+            return;
+        }
+
+        if ($this->throttle !== null && !$this->throttle->reserve($email, $this->request->sourceIp())) {
+            $this->events->record(SecurityEvent::loginBlocked($email), $this->request);
+            http_response_code(429);
+            header('Retry-After: 600');
+            $this->render('Too many login attempts. Try again later.');
             return;
         }
 

@@ -13,10 +13,11 @@ UNION ALL SELECT 'roles', COUNT(*) FROM roles
 UNION ALL SELECT 'permissions', COUNT(*) FROM permissions
 UNION ALL SELECT 'role_permissions', COUNT(*) FROM role_permissions
 UNION ALL SELECT 'user_roles', COUNT(*) FROM user_roles
-UNION ALL SELECT 'claim_statuses', COUNT(*) FROM claim_statuses;
+UNION ALL SELECT 'claim_statuses', COUNT(*) FROM claim_statuses
+UNION ALL SELECT 'login_rate_limits', COUNT(*) FROM login_rate_limits;
 CHECKSUM TABLE users, user_roles, customers, policies, claims, claim_assignments,
     claim_assessments, claim_status_history, claim_documents, security_events,
-    roles, permissions, role_permissions, claim_statuses;
+    roles, permissions, role_permissions, claim_statuses, login_rate_limits;
 -- Audit rows are compared logically by verify-audit-restore.py: JSON decimal storage may change during import.
 SELECT TRIGGER_NAME, EVENT_MANIPULATION, EVENT_OBJECT_TABLE
 FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY TRIGGER_NAME;
