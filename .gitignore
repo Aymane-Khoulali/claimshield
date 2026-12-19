@@ -30,3 +30,11 @@
 # PHPUnit generated files
 .phpunit.result.cache
 .phpunit.cache/
+
+# Local lab credential files, certificates and encrypted backup artifacts
+*.cnf
+*.key
+*.pem
+*.p12
+*.pfx
+*.enc
